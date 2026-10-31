@@ -2,15 +2,17 @@
 
 > **Who this is for:** any developer or AI agent picking up the build. Read sections 1–5 once, then work through **Section 9 (Tasks)** in order. Tick boxes (`[x]`) as you finish, and write any decision you make in **Section 12 (Decision log)** so the next person knows.
 
-**Source of scope:** `Charak_Ayurveda_Proposal_Without_Hosting_SanPuRo.docx` and `Charak_Ayurveda_Addons_and_Running_Costs_Guide.docx` (both in this folder). If this file and the proposal disagree, **the proposal wins** — it is what the client signed.
+**Source of scope:** `Charak_Ayurveda_Proposal_Without_Hosting_SanPuRo.docx` and `Charak_Ayurveda_Addons_and_Running_Costs_Guide.docx` (client documents, kept outside this repo). If this file and the proposal disagree, **the proposal wins** — it is what the client signed.
 
-**Status (31 Oct 2026):** The landing page (Home, About, Products, Contact, WhatsApp button) is done. This plan covers **only the main app**: the Admin system, the MR system and reports.
+**Scope of this plan:** only the main app, meaning the Admin system, the MR system and reports. The landing page (website) is a separate project.
+
+> **Framework rule:** this is a **plain React single-page app built with Vite**. **Do NOT use Next.js**, Remix, React Router "framework mode", Astro or any server-rendering framework. There is no Node server: the build output is static files, and the backend is Supabase.
 
 ---
 
 ## 1. What we are building (one paragraph)
 
-Charak Ayurveda sells Ayurvedic medicines to doctors through MRs (medical representatives). The app lets **MRs**, from their phone browser, add doctors (with 4 photos), check in at visits with GPS, record samples and place orders. The **Admin** (the owner) approves doctors, confirms orders, marks payments, manages products, stock, batches and expiry, watches MR attendance and visits on a map, and downloads Excel reports. There is no native app: it is a mobile-first web app that can be installed as a PWA.
+Charak Ayurveda sells Ayurvedic medicines to doctors through MRs (medical representatives). The app lets **MRs**, from their phone browser, add doctors (with 4 photos), check in at visits with GPS, record samples and place orders. The **Admin** (the owner) approves doctors, confirms orders, marks payments, manages products, stock, batches and expiry, watches MR attendance and visits on a map, and downloads Excel reports. There is no native app: it is a mobile-first **React (Vite) web app** that can be installed as a PWA.
 
 **Budget constraint:** the client paid ₹25,000 total. **Every service must be free tier** (except the domain and the hosting the client buys). Don't add a paid service or a paid npm/SaaS dependency without a written decision in Section 12.
 
@@ -20,9 +22,9 @@ Charak Ayurveda sells Ayurvedic medicines to doctors through MRs (medical repres
 
 | Layer | Choice | Why | Cost |
 |---|---|---|---|
-| Frontend | **React 18 + Vite + TypeScript** | Fast, simple, builds to static files that any hosting can serve | Free |
-| UI | **Tailwind CSS + shadcn/ui** (Radix based) | Ready-made accessible components, mobile friendly | Free |
-| Routing | **React Router v6** | Standard | Free |
+| Frontend | **React 19 + Vite 8 + TypeScript** (client-side SPA, **not Next.js**) | Fast, simple, builds to static files that any hosting can serve | Free |
+| UI | **Tailwind CSS v4** (`@tailwindcss/vite` plugin) + **shadcn/ui** (Radix based, set up with the **Vite** template) | Ready-made accessible components, mobile friendly. shadcn/ui only copies component files into `src/components/ui`; it doesn't bring in Next.js | Free |
+| Routing | **React Router v7** (`react-router-dom`, used as a plain SPA library with `createBrowserRouter`, **not** framework mode) | Standard | Free |
 | Server state | **TanStack Query v5** | Caching, loading and error states, refetch | Free |
 | Forms | **react-hook-form + zod** | Validation shared between form and API types | Free |
 | Backend + DB + Auth | **Supabase** (PostgreSQL, Auth, Row Level Security, Edge Functions, RPC) | No server to write or maintain. Postgres is a real relational DB. Auth and permissions are built in | Free tier |
@@ -318,12 +320,15 @@ All are `security definer` with an explicit `is_admin()` or ownership check insi
 
 ## 8. Project structure
 
-The main app is a separate React project. Suggested repo layout:
+Frontend and backend are **separate folders** in one repo:
+- **`frontend/`** is the React + Vite app. It builds to static files (`dist/`) that go on the hosting.
+- **`backend/`** is the Supabase project as code: SQL migrations (tables, RLS, functions) and Edge Functions. It is deployed to Supabase with the CLI. There is **no Node/Express server** to host.
 
 ```
 charak_app/
 ├── CHARAK_APP_PLAN.md          ← this file
-├── app/                        ← React + Vite (main app)
+├── CLIENT_QUESTIONS.md         ← questionnaire for the client
+├── frontend/                   ← React + Vite (main app UI)
 │   ├── public/                 (icons, manifest assets)
 │   ├── src/
 │   │   ├── main.tsx, App.tsx, router.tsx
@@ -340,10 +345,14 @@ charak_app/
 │   │   └── hooks/
 │   ├── .env.example
 │   └── vite.config.ts
-└── supabase/
-    ├── migrations/             0001_schema.sql, 0002_rls.sql, 0003_functions.sql, 0004_views.sql, 0005_seed.sql
-    └── functions/              admin-create-user/, admin-update-user/, cloudinary-sign/, cloudinary-delete/
+└── backend/                    ← Supabase (DB + auth + edge functions)
+    ├── README.md
+    └── supabase/
+        ├── config.toml
+        ├── migrations/         0001_schema.sql, 0002_rls.sql, 0003_functions.sql, 0004_views.sql, 0005_seed.sql
+        └── functions/          admin-create-user/, admin-update-user/, cloudinary-sign/, cloudinary-delete/
 ```
+Run frontend commands inside `frontend/` and Supabase CLI commands inside `backend/`.
 
 **Routes**
 ```
@@ -360,7 +369,7 @@ charak_app/
 ```
 After login, redirect by role. An MR opening `/admin/*` is sent to `/mr`.
 
-**Env vars (`app/.env`; never commit real values)**
+**Env vars (`frontend/.env`; never commit real values)**
 ```
 VITE_SUPABASE_URL=
 VITE_SUPABASE_ANON_KEY=
@@ -378,9 +387,9 @@ VITE_CLOUDINARY_CLOUD_NAME=
 ### Phase 0 — Setup
 - [ ] 0.1 Create Supabase project (region: **Mumbai `ap-south-1`**). Use an account in the client's or company's name and save the credentials in the handover sheet.
 - [ ] 0.2 Create the Cloudinary account (free) and note the cloud name, API key and secret.
-- [ ] 0.3 `npm create vite@latest app -- --template react-ts`. Add Tailwind and shadcn/ui, React Router, TanStack Query, react-hook-form, zod, @supabase/supabase-js, date-fns.
-- [ ] 0.4 Install the Supabase CLI. `supabase init`. Link the project. Set up the migrations folder.
-- [ ] 0.5 ESLint + Prettier. Path alias `@/`. `.env.example`. `.gitignore` (`.env`, `dist`). Git repo.
+- [ ] 0.3 `npm create vite@latest frontend -- --template react-ts` (React + Vite, **not** `create-next-app`). Add Tailwind v4 (`tailwindcss` + `@tailwindcss/vite`), shadcn/ui (`npx shadcn@latest init -t vite -b radix`), react-router-dom, TanStack Query, react-hook-form, zod, @hookform/resolvers, @supabase/supabase-js, date-fns. Node 24 LTS (via nvm in WSL).
+- [ ] 0.4 In `backend/`: `npx supabase init` (done: public signup is off in `config.toml`), then `npx supabase link --project-ref <ref>` once the Supabase project exists.
+- [ ] 0.5 Linting (oxlint, which comes with the Vite template) + Prettier. Path alias `@/`. `.env.example`. `.gitignore` (`.env`, `dist`). Git repo.
 - [ ] 0.6 Match brand colours, fonts and logo with the existing landing page.
 - **Done when:** the app runs locally and shows a styled placeholder page.
 
@@ -390,7 +399,7 @@ VITE_CLOUDINARY_CLOUD_NAME=
 - [ ] 1.3 `0003_functions.sql`: `is_admin()` and all the RPCs from 6.1.
 - [ ] 1.4 `0004_views.sql`: the views from Section 6.
 - [ ] 1.5 `0005_seed.sql`: `app_settings` row and a few sample products and batches (dev only).
-- [ ] 1.6 Generate TS types: `supabase gen types typescript --linked > app/src/types/database.types.ts`.
+- [ ] 1.6 Generate TS types: in `backend/`, run `npx supabase gen types typescript --linked > ../frontend/src/types/database.types.ts`.
 - [ ] 1.7 Create the first admin manually (Supabase dashboard → Auth → add user, then insert a `profiles` row with role `admin`).
 - [ ] 1.8 **Test RLS:** as an MR user, try to read another MR's doctor or order. It must return nothing. Try calling `confirm_order` as an MR. It must fail.
 - **Done when:** all migrations apply cleanly on a fresh DB (`supabase db reset`) and the RLS tests pass.
@@ -496,7 +505,7 @@ Keep business logic in clearly named SQL functions and a single `lib/api/*` laye
 services:
   db:    { image: mcr.microsoft.com/mssql/server:2022-latest, environment: [ACCEPT_EULA=Y, MSSQL_PID=Express, MSSQL_SA_PASSWORD=${SA_PASSWORD}], volumes: [dbdata:/var/opt/mssql], restart: always }   # or postgres:16-alpine (much lighter)
   api:   { build: ./api, env_file: .env, depends_on: [db], restart: always }
-  web:   { image: caddy:2, ports: ["80:80","443:443"], volumes: [./app/dist:/srv, ./Caddyfile:/etc/caddy/Caddyfile, caddy_data:/data], restart: always }   # serves React + reverse-proxies /api → api
+  web:   { image: caddy:2, ports: ["80:80","443:443"], volumes: [./frontend/dist:/srv, ./Caddyfile:/etc/caddy/Caddyfile, caddy_data:/data], restart: always }   # serves React + reverse-proxies /api → api
   backup:{ image: <cron + sqlcmd/pg_dump>, volumes: [./backups:/backups] }  # nightly dump, copy off-server
 volumes: { dbdata: {}, caddy_data: {} }
 ```
@@ -520,6 +529,8 @@ volumes: { dbdata: {}, caddy_data: {} }
 | Date | Decision | By |
 |---|---|---|
 | 31 Oct 2026 | React + Vite SPA (not PHP). Supabase Postgres for DB, Auth and RLS. Cloudinary for photos. OSM/Leaflet for maps. ExcelJS for reports. | Team |
+| 31 Oct 2026 | Frontend is **plain React (Vite)**. **No Next.js** or any SSR framework. | Team |
+| 31 Oct 2026 | Repo split into `frontend/` (React) and `backend/` (Supabase migrations + Edge Functions). | Team |
 | | | |
 
 ## 13. Open questions for the client (ask before or during Phase 4–6)
