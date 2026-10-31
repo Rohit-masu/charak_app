@@ -387,9 +387,10 @@ VITE_CLOUDINARY_CLOUD_NAME=
 ### Phase 0 — Setup
 - [ ] 0.1 Create Supabase project (region: **Mumbai `ap-south-1`**). Use an account in the client's or company's name and save the credentials in the handover sheet.
 - [ ] 0.2 Create the Cloudinary account (free) and note the cloud name, API key and secret.
-- [ ] 0.3 `npm create vite@latest frontend -- --template react-ts` (React + Vite, **not** `create-next-app`). Add Tailwind v4 (`tailwindcss` + `@tailwindcss/vite`), shadcn/ui (`npx shadcn@latest init -t vite -b radix`), react-router-dom, TanStack Query, react-hook-form, zod, @hookform/resolvers, @supabase/supabase-js, date-fns. Node 24 LTS (via nvm in WSL).
+- [ ] 0.3b shadcn/ui: in `frontend/` run `npx shadcn@latest init -t vite -b radix -y --no-monorepo` (the **Vite** template, never `next`), then add: button input label card badge sonner dialog select textarea table tabs dropdown-menu sheet separator skeleton avatar. Check that `npm run build` still passes.
+- [x] 0.3 `npm create vite@latest frontend -- --template react-ts` (React + Vite, **not** `create-next-app`). Add Tailwind v4 (`tailwindcss` + `@tailwindcss/vite`), react-router-dom, TanStack Query, react-hook-form, zod, @hookform/resolvers, @supabase/supabase-js, date-fns. Node 24 LTS (via nvm in WSL).
 - [ ] 0.4 In `backend/`: `npx supabase init` (done: public signup is off in `config.toml`), then `npx supabase link --project-ref <ref>` once the Supabase project exists.
-- [ ] 0.5 Linting (oxlint, which comes with the Vite template) + Prettier. Path alias `@/`. `.env.example`. `.gitignore` (`.env`, `dist`). Git repo.
+- [x] 0.5 Linting (oxlint, which comes with the Vite template) + Prettier. Path alias `@/`. `.env.example`. `.gitignore` (`.env`, `dist`). Git repo.
 - [ ] 0.6 Match brand colours, fonts and logo with the existing landing page.
 - **Done when:** the app runs locally and shows a styled placeholder page.
 
