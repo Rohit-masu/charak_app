@@ -1,0 +1,50 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/manrope';
+@import '@fontsource-variable/fraunces';
+
+/* Palette and fonts follow the landing page. */
+@theme {
+  --font-sans: 'Manrope Variable', system-ui, sans-serif;
+  --font-display: 'Fraunces Variable', Georgia, serif;
+
+  --color-ivory: #f7f3ec;
+  --color-paper: #fcfaf6;
+  --color-sand: #eee6d9;
+  --color-sandstone: #dccdb6;
+  --color-bronze: #b3905f;
+  --color-bronze-light: #d8bf96;
+  --color-bronze-dark: #7a5a33;
+  --color-charcoal: #1e1c1a;
+  --color-graphite: #2a2724;
+  --color-muted: #655d54;
+  --color-danger: #9b2c1f;
+  --color-success: #2f6b46;
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-ivory font-sans text-charcoal antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display;
+  }
+  button:not(:disabled),
+  [role='button'] {
+    cursor: pointer;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-bronze-dark;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

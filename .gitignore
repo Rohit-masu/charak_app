@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env
+.env.test
+*.log
+*.tsbuildinfo
+backend/src/generated/
+backend/uploads/
