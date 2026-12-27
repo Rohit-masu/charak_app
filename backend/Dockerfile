@@ -1,5 +1,6 @@
 # API image. Built from the backend folder: docker compose does this for you.
-FROM node:22-alpine AS build
+# Debian (slim), not Alpine: the TypeScript 7 compiler ships a glibc binary only.
+FROM node:22-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
@@ -7,7 +8,7 @@ COPY . .
 # prisma generate needs a database address only as text; nothing connects during the build.
 RUN DATABASE_URL="postgresql://build:build@localhost:5432/build" npm run build
 
-FROM node:22-alpine
+FROM node:22-slim
 WORKDIR /app
 ENV NODE_ENV=production
 # Dev tools stay in the image for now: migrations and the seed run with prisma and tsx at start-up.

@@ -1,5 +1,5 @@
 # The app's pages, served by nginx, which also passes /api to the API so the login cookie stays first-party.
-FROM node:22-alpine AS build
+FROM node:22-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
