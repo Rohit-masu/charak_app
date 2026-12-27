@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { existsSync } from 'node:fs'
 import { after, before, test } from 'node:test'
 import { db } from '../src/db.js'
 import { addDays, today, toDateString } from '../src/lib/dates.js'
-import { PHOTO_KINDS, photoPath, removeUnusedPhotos } from '../src/lib/photos.js'
+import { PHOTO_KINDS, removeUnusedPhotos } from '../src/lib/photos.js'
 import { addUser, Client, loginAs, reset, roleIds, shutDown, userIds } from './helpers.js'
 
 const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(500, 7)])
@@ -273,11 +272,12 @@ test('replaced and abandoned photos are removed; photos in use are kept', async 
   const used = (await db.photo.findMany({ where: { doctorId } })).map((p) => p.id)
   const abandoned = await photo(mr1)
   await removeUnusedPhotos()
-  assert.ok(existsSync(photoPath(abandoned)), 'recent uploads are kept')
+  assert.ok(await db.photo.findUnique({ where: { id: abandoned } }), 'recent uploads are kept')
   await removeUnusedPhotos(Date.now() + 25 * 60 * 60 * 1000)
   assert.equal(await db.photo.count({ where: { doctorId: null } }), 0)
-  assert.equal(existsSync(photoPath(abandoned)), false)
-  assert.ok(used.every((id) => existsSync(photoPath(id))))
+  // The bytes are in the database, so photos in use still open.
+  assert.equal(await db.photo.count({ where: { id: { in: used }, data: { not: null } } }), used.length)
+  assert.equal((await mr1.call('GET', `/photos/${used[0]}`)).status, 200)
 })
 
 test('one account cannot fill the disk', async () => {

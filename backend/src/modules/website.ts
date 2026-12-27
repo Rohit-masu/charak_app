@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { access, mkdir, writeFile } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import express, { Router, type RequestHandler } from 'express'
 import { z } from 'zod'
@@ -121,11 +121,12 @@ publicRouter.get('/site', async (_req, res) => {
 publicRouter.get('/media/:id', async (req, res) => {
   const id = parseId(req.params.id, 'Image not found.')
   const media = await db.siteMedia.findUnique({ where: { id } })
-  const path = media && mediaPath(media.id, media.mime)
-  if (!path || !(await access(path).then(() => true, () => false))) throw notFound('Image not found.')
+  // Kept in the database; images uploaded before that are files.
+  const bytes = media && (media.data ? Buffer.from(media.data) : await readFile(mediaPath(media.id, media.mime)).catch(() => null))
+  if (!media || !bytes) throw notFound('Image not found.')
   // An id is never reused for other bytes, so the image can be cached for a long time.
   res.set('Cache-Control', 'public, max-age=31536000, immutable')
-  res.type(media.mime).sendFile(path, { dotfiles: 'allow', cacheControl: false, lastModified: false })
+  res.type(media.mime).send(bytes)
 })
 
 // ---------------------------------------------------------------------------
@@ -142,10 +143,8 @@ websiteRouter.post(
     const mime = Buffer.isBuffer(data) ? sniff(data) : null
     if (!mime || !Buffer.isBuffer(data)) throw badRequest('Please choose a JPEG, PNG or WebP image under 2 MB.')
     const id = randomUUID()
-    await mkdir(mediaFolder, { recursive: true, mode: 0o700 })
-    await writeFile(mediaPath(id, mime), data, { flag: 'wx', mode: 0o600 })
     await db.$transaction(async (tx) => {
-      await tx.siteMedia.create({ data: { id, mime, createdById: actor.id } })
+      await tx.siteMedia.create({ data: { id, mime, data: new Uint8Array(data), createdById: actor.id } })
       await audit(tx, actor.id, 'website.media_added', id, { mime, bytes: data.length })
     })
     res.status(201).json({ id, url: `/api/public/media/${id}` })
@@ -153,7 +152,7 @@ websiteRouter.post(
 )
 
 websiteRouter.get('/media', mayManage, async (_req, res) => {
-  const media = await db.siteMedia.findMany({ orderBy: { createdAt: 'desc' }, take: 200, include: { _count: { select: { products: true } } } })
+  const media = await db.siteMedia.findMany({ orderBy: { createdAt: 'desc' }, take: 200, omit: { data: true }, include: { _count: { select: { products: true } } } })
   res.json({
     media: media.map((m) => ({ id: m.id, mime: m.mime, url: `/api/public/media/${m.id}`, createdAt: m.createdAt, usedBy: m._count.products })),
   })
@@ -206,7 +205,7 @@ async function checkProduct(data: z.infer<typeof productSchema>) {
   if (data.mrp && new Prisma.Decimal(data.mrp).lt(data.price)) {
     throw badRequest('Please check the highlighted fields.', { mrp: 'The MRP cannot be below the selling price.' })
   }
-  if (data.imageId && !(await db.siteMedia.findUnique({ where: { id: data.imageId } }))) {
+  if (data.imageId && !(await db.siteMedia.findUnique({ where: { id: data.imageId }, select: { id: true } }))) {
     throw badRequest('Please check the highlighted fields.', { imageId: 'This image is no longer available.' })
   }
 }

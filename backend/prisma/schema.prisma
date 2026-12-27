@@ -253,9 +253,11 @@ enum PhotoKind {
   @@map("photo_kind")
 }
 
-/// The image is a file named after the id. A photo without a doctor is an upload not used yet.
+/// The JPEG is kept in the database (older uploads may still be a file named after the id).
+/// A photo without a doctor is an upload not used yet.
 model Photo {
   id           String     @id @db.Uuid
+  data         Bytes?
   uploadedById String     @map("uploaded_by_id") @db.Uuid
   doctorId     String?    @map("doctor_id") @db.Uuid
   kind         PhotoKind?
@@ -505,9 +507,10 @@ model Target {
 // Website content (WEB-002). Read by the public website through /api/public/site.
 // ---------------------------------------------------------------------------
 
-/// A public image for the website. Stored in UPLOAD_DIR/site, named after the id.
+/// A public image for the website, kept in the database (older ones may be a file in UPLOAD_DIR/site).
 model SiteMedia {
   id          String   @id @db.Uuid
+  data        Bytes?
   /// image/jpeg, image/png or image/webp
   mime        String
   createdById String   @map("created_by_id") @db.Uuid

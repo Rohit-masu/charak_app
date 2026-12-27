@@ -1,11 +1,10 @@
 import { randomUUID } from 'node:crypto'
-import { access } from 'node:fs/promises'
 import express, { Router } from 'express'
 import { db } from '../db.js'
 import { visibleDoctors } from '../lib/access.js'
 import { ApiError, badRequest, notFound } from '../lib/errors.js'
 import { parseId } from '../lib/fields.js'
-import { deletePhotoFile, photoPath, savePhotoFile } from '../lib/photos.js'
+import { readPhoto } from '../lib/photos.js'
 import { actorOf, requireAny } from '../middleware/auth.js'
 
 export const photosRouter = Router()
@@ -30,13 +29,7 @@ photosRouter.post(
       throw new ApiError(429, 'TOO_MANY_PHOTOS', 'Too many unused photos. Please try again tomorrow.')
     }
     const id = randomUUID()
-    await savePhotoFile(id, data)
-    try {
-      await db.photo.create({ data: { id, uploadedById: actor.id } })
-    } catch (error) {
-      await deletePhotoFile(id)
-      throw error
-    }
+    await db.photo.create({ data: { id, data: new Uint8Array(data), uploadedById: actor.id } })
     res.status(201).json({ id })
   },
 )
@@ -49,8 +42,7 @@ photosRouter.get('/:id', mayUsePhotos, async (req, res) => {
   const allowed = photo?.doctorId
     ? await db.doctor.findFirst({ where: { id: photo.doctorId, AND: visibleDoctors(actor) }, select: { id: true } })
     : photo?.uploadedById === actor.id
-  const path = photoPath(id)
-  if (!allowed || !(await access(path).then(() => true, () => false))) throw notFound('Photo not found.')
-  // dotfiles: the folder itself may lie below a hidden folder.
-  res.type('image/jpeg').sendFile(path, { dotfiles: 'allow', cacheControl: false, etag: false, lastModified: false })
+  const bytes = allowed && photo ? await readPhoto(photo) : null
+  if (!bytes) throw notFound('Photo not found.')
+  res.type('image/jpeg').send(bytes)
 })

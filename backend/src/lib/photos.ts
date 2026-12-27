@@ -1,4 +1,4 @@
-import { mkdir, rm, writeFile } from 'node:fs/promises'
+import { readFile, rm } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { config } from '../config.js'
 import { db, type Tx } from '../db.js'
@@ -13,10 +13,9 @@ export const PHOTO_KINDS = Object.values(PhotoKind)
 /** The name comes only from our own id, never from the user. */
 export const photoPath = (id: string) => resolve(folder, `${id}.jpg`)
 
-export async function savePhotoFile(id: string, data: Buffer) {
-  await mkdir(folder, { recursive: true, mode: 0o700 })
-  await writeFile(photoPath(id), data, { flag: 'wx', mode: 0o600 })
-}
+/** Photos live in the database, so free hosts without a lasting disk keep them. Old uploads may still be files. */
+export const readPhoto = async (photo: { id: string; data: Uint8Array | null }) =>
+  photo.data ? Buffer.from(photo.data) : await readFile(photoPath(photo.id)).catch(() => null)
 
 export const deletePhotoFile = (id: string) => rm(photoPath(id), { force: true })
 
@@ -27,7 +26,7 @@ export async function attachPhotos(
   doctorId: string,
   photos: Partial<Record<PhotoKind, string>>,
 ) {
-  const current = new Map((await tx.photo.findMany({ where: { doctorId } })).map((p) => [p.kind, p.id]))
+  const current = new Map((await tx.photo.findMany({ where: { doctorId }, select: { id: true, kind: true } })).map((p) => [p.kind, p.id]))
   for (const kind of PHOTO_KINDS) {
     const id = photos[kind]
     if (!id || current.get(kind) === id) continue

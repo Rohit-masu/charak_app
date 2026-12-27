@@ -11,7 +11,9 @@ if (await db.order.count()) {
   console.log('Demo data already present.')
   process.exit(0)
 }
-const hash = await hashPassword('Demo@2026pass')
+// On a public trial server set DEMO_PASSWORD, so the demo logins are not the one written here.
+const demoPassword = process.env.DEMO_PASSWORD || 'Demo@2026pass'
+const hash = await hashPassword(demoPassword)
 await db.user.updateMany({ where: { username: 'admin' }, data: { mustChangePassword: false, passwordHash: hash } })
 const admin = await db.user.findFirstOrThrow({ where: { username: 'admin' } })
 const role = (key: string) => db.role.findFirstOrThrow({ where: { key } })
@@ -102,5 +104,5 @@ await db.target.createMany({
     { userId: amit.id, month, visits: 50, orderValue: '40000', setById: admin.id },
   ],
 })
-console.log('Demo data added. Users: admin / ravi / amit / sunita, password Demo@2026pass')
+console.log(`Demo data added. Users: admin / ravi / amit / sunita, password ${process.env.DEMO_PASSWORD ? '(DEMO_PASSWORD)' : demoPassword}`)
 await db.$disconnect()
