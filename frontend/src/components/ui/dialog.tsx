@@ -28,7 +28,7 @@ export function Dialog({
               <Primitive.Title className="text-xl font-medium">{title}</Primitive.Title>
               {description && <p className="mt-1 text-sm text-muted">{description}</p>}
             </div>
-            <Primitive.Close aria-label="Close" className="-m-2 grid size-11 shrink-0 place-items-center rounded-lg hover:bg-sand">
+            <Primitive.Close aria-label="Close" className="-m-2 grid size-11 shrink-0 place-items-center rounded-xl hover:bg-sand">
               <X className="size-5" />
             </Primitive.Close>
           </div>

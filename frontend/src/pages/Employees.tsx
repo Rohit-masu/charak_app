@@ -56,7 +56,7 @@ export function EmployeesPage({ user }: { user: Me }) {
               {shown.length === 0 ? (
                 <EmptyState title="No employees found" text="Try a different search or filter." />
               ) : (
-                <ul className="divide-y divide-sandstone rounded-xl border border-sandstone bg-paper">
+                <ul className="divide-y divide-sandstone card">
                   {shown.map((employee) => (
                     <li key={employee.id} className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center">
                       <div className="min-w-0 flex-1">

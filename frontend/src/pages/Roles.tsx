@@ -50,7 +50,7 @@ function RoleCard({ role, all, user }: { role: Role; all: RolesData['permissions
   const changed = selected.length !== role.permissions.length || selected.some((p) => !role.permissions.includes(p))
 
   return (
-    <section className="rounded-xl border border-sandstone bg-paper p-4">
+    <section className="card p-4">
       <div className="mb-2 flex items-center justify-between gap-3">
         <h2 className="text-lg font-medium">{role.name}</h2>
         <Badge>

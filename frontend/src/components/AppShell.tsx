@@ -14,6 +14,7 @@ import {
   Megaphone,
   Menu,
   Package,
+  ReceiptIndianRupee,
   ShieldCheck,
   ShoppingBag,
   Stethoscope,
@@ -66,6 +67,7 @@ const GROUPS: { id: string; label: string; items: NavItem[] }[] = [
     items: [
       { to: '/orders', label: 'Orders', icon: ShoppingBag, needs: ['orders.own', 'orders.team', 'orders.manage', 'payments.manage', 'reports.view'] },
       { to: '/payments', label: 'Payments', icon: BadgeIndianRupee, needs: ['payments.manage', 'reports.view'] },
+      { to: '/invoice-settings', label: 'Invoice settings', icon: ReceiptIndianRupee, needs: ['orders.manage'] },
     ],
   },
   {
@@ -132,6 +134,18 @@ function useClosedGroups() {
   return { closed, toggle }
 }
 
+/** Which colour the app frame takes: Admin, MR, Team Leader or other office staff. */
+export function roleTheme(user: Me) {
+  if (user.roles.some((r) => r.key === 'ADMIN')) return { key: 'admin', label: 'Admin' }
+  if (user.permissions.includes('orders.own')) return { key: 'mr', label: 'MR' }
+  if (user.permissions.includes('team.view')) return { key: 'tl', label: 'Team Leader' }
+  return { key: 'staff', label: 'Staff' }
+}
+
+function RoleChip({ label }: { label: string }) {
+  return <span className="rounded-full bg-accent/20 px-2.5 py-0.5 text-[11px] font-bold tracking-wider text-accent uppercase ring-1 ring-accent/40">{label}</span>
+}
+
 export function Brand() {
   return (
     <span className="flex items-center gap-3">
@@ -171,8 +185,8 @@ function SideNav({ user }: { user: Me }) {
                     end={to === '/'}
                     className={({ isActive }) =>
                       cn(
-                        'flex min-h-9 items-center gap-3 rounded-lg px-3 text-sm font-medium text-ivory/75 hover:bg-graphite hover:text-ivory',
-                        isActive && 'bg-graphite text-bronze-light',
+                        'flex min-h-9 items-center gap-3 rounded-lg px-3 text-sm font-medium text-ivory/75 hover:bg-shell-2 hover:text-ivory',
+                        isActive && 'bg-shell-2 text-accent shadow-inner',
                       )
                     }
                   >
@@ -196,43 +210,48 @@ export function AppShell({ user }: { user: Me }) {
   const preferred = PHONE_TABS.map((to) => items.find((i) => i.to === to)).filter((i) => i !== undefined)
   const phoneTabs = [...preferred, ...items.filter((i) => !preferred.includes(i))].slice(0, 4)
   const roleNames = user.roles.map((r) => r.name).join(', ')
+  const theme = roleTheme(user)
 
   return (
-    <div className="min-h-dvh lg:pl-64">
-      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col bg-charcoal p-5 text-ivory lg:flex">
+    <div data-role={theme.key} className="min-h-dvh lg:pl-64 print:pl-0">
+      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col bg-shell p-5 text-ivory lg:flex print:hidden">
         <Brand />
         <SideNav user={user} />
         <div className="border-t border-ivory/15 pt-4">
-          <p className="truncate text-sm font-semibold">{user.fullName}</p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="truncate text-sm font-semibold">{user.fullName}</p>
+            <RoleChip label={theme.label} />
+          </div>
           <p className="truncate text-xs text-ivory/65">{roleNames}</p>
           <div className="mt-3 space-y-1">
-            <NavLink to="/change-password" className="flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm text-ivory/75 hover:bg-graphite hover:text-ivory">
+            <NavLink to="/change-password" className="flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm text-ivory/75 hover:bg-shell-2 hover:text-ivory">
               <KeyRound className="size-4" /> Change password
             </NavLink>
             <button
               type="button"
               onClick={() => logout.mutate()}
               disabled={logout.isPending}
-              className="flex min-h-10 w-full items-center gap-3 rounded-lg px-3 text-sm text-ivory/75 hover:bg-graphite hover:text-ivory"
+              className="flex min-h-10 w-full items-center gap-3 rounded-lg px-3 text-sm text-ivory/75 hover:bg-shell-2 hover:text-ivory"
             >
               <LogOut className="size-4" /> Log out
             </button>
-            {logout.isError && <p role="alert" className="px-3 text-xs text-bronze-light">{formError(logout.error)}</p>}
+            {logout.isError && <p role="alert" className="px-3 text-xs text-accent">{formError(logout.error)}</p>}
           </div>
         </div>
       </aside>
 
-      <header className="sticky top-0 z-20 flex h-14 items-center bg-charcoal px-4 lg:hidden">
+      <header className="sticky top-0 z-20 flex h-14 items-center justify-between bg-shell px-4 shadow-md lg:hidden print:hidden">
         <Brand />
+        <RoleChip label={theme.label} />
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-6 pb-28 sm:px-6 lg:px-10 lg:py-10">
+      <main className="mx-auto max-w-6xl px-4 py-6 pb-28 sm:px-6 lg:px-10 lg:py-10 print:max-w-none print:p-0">
         <Outlet />
       </main>
 
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-20 flex border-t border-sandstone bg-paper pb-[env(safe-area-inset-bottom)] lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-20 flex border-t border-sandstone bg-paper pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_-8px_rgb(30_28_26/0.15)] lg:hidden print:hidden"
       >
         {phoneTabs.map(({ to, label, icon: Icon }) => (
           <NavLink
@@ -242,7 +261,7 @@ export function AppShell({ user }: { user: Me }) {
             className={({ isActive }) =>
               cn(
                 'flex min-h-16 flex-1 flex-col items-center justify-center gap-1 text-[11px] font-semibold text-muted',
-                isActive && 'text-bronze-dark',
+                isActive && 'text-shell [&_svg]:scale-110',
               )
             }
           >

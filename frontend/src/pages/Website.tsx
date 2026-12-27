@@ -117,7 +117,7 @@ export function WebProductsPage() {
           ) : (
             <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {products.map((p) => (
-                <li key={p.id} className="flex gap-3 rounded-xl border border-sandstone bg-paper p-3">
+                <li key={p.id} className="flex gap-3 card p-3">
                   <div className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-lg bg-sand">
                     {p.image ? <img src={p.image} alt="" className="size-full object-cover" /> : <span className="text-[10px] text-muted">Site photo</span>}
                   </div>
@@ -312,7 +312,7 @@ export function WebOffersPage() {
           ) : (
             <ul className="space-y-3">
               {offers.map((o) => (
-                <li key={o.id} className="flex flex-col gap-2 rounded-xl border border-sandstone bg-paper p-4 sm:flex-row sm:items-center">
+                <li key={o.id} className="flex flex-col gap-2 card p-4 sm:flex-row sm:items-center">
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold">
                       {o.title} {o.tag && <Badge>{o.tag}</Badge>} {!o.isPublished && <Badge tone="danger">Hidden</Badge>}
@@ -426,7 +426,7 @@ export function WebSettingsPage() {
 
 function Card({ title, saved, children }: { title: string; saved?: { updatedAt: string; by: string | null }; children: ReactNode }) {
   return (
-    <section aria-label={title} className="rounded-xl border border-sandstone bg-paper p-5">
+    <section aria-label={title} className="card p-5">
       <h2 className="text-lg font-medium">{title}</h2>
       {saved && (
         <p className="mb-4 text-xs text-muted">
@@ -541,7 +541,7 @@ export function WebMediaPage() {
           ) : (
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
               {list.map((m) => (
-                <li key={m.id} className="overflow-hidden rounded-xl border border-sandstone bg-paper">
+                <li key={m.id} className="overflow-hidden card">
                   <img src={m.url} alt="" loading="lazy" className="aspect-square w-full object-cover" />
                   <p className="px-3 py-2 text-xs text-muted">
                     {showTime(m.createdAt)} · {m.usedBy ? `used by ${m.usedBy}` : 'not used'}

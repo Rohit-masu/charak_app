@@ -20,6 +20,7 @@ import { reportsRouter } from './modules/reports.js'
 import { targetsRouter } from './modules/targets.js'
 import { tasksRouter } from './modules/tasks.js'
 import { publicRouter, websiteRouter } from './modules/website.js'
+import { invoicesRouter } from './modules/invoices.js'
 
 export const app = express()
 app.disable('x-powered-by')
@@ -49,6 +50,7 @@ app.use('/api/tasks', tasksRouter)
 app.use('/api/targets', targetsRouter)
 app.use('/api/reports', reportsRouter)
 app.use('/api/website', websiteRouter)
+app.use('/api/invoices', invoicesRouter)
 app.use(() => {
   throw notFound()
 })

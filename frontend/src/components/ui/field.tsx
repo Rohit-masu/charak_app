@@ -6,7 +6,7 @@ export function Input({ className, ...props }: ComponentProps<'input'>) {
     <input
       className={cn(
         // 16px text stops phones from zooming in when a field is tapped.
-        'h-11 w-full rounded-lg border border-sandstone bg-white px-3 text-base placeholder:text-muted/70 aria-invalid:border-danger',
+        'h-11 w-full rounded-xl border border-sandstone bg-white px-3 text-base placeholder:text-muted/70 aria-invalid:border-danger',
         className,
       )}
       {...props}
@@ -44,7 +44,7 @@ export function SelectField({ label, options, ...props }: ComponentProps<'select
       <label htmlFor={id} className="block text-sm font-semibold">
         {label}
       </label>
-      <select id={id} className="h-11 w-full rounded-lg border border-sandstone bg-white px-3 text-base" {...props}>
+      <select id={id} className="h-11 w-full rounded-xl border border-sandstone bg-white px-3 text-base" {...props}>
         {options.map(([value, text]) => (
           <option key={value} value={value}>
             {text}
@@ -61,7 +61,7 @@ export function Filter(props: { label: string; all: string; value: string; onCha
       aria-label={props.label}
       value={props.value}
       onChange={(e) => props.onChange(e.target.value)}
-      className="h-11 rounded-lg border border-sandstone bg-white px-3 text-base"
+      className="h-11 rounded-xl border border-sandstone bg-white px-3 text-base"
     >
       <option value="">{props.all}</option>
       {props.options.map(([value, label]) => (

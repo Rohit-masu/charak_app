@@ -73,7 +73,7 @@ export function TasksPage({ user }: { user: Me }) {
             <>
               <ul className="space-y-3">
                 {tasks.map((t) => (
-                  <li key={t.id} className="rounded-xl border border-sandstone bg-paper p-4">
+                  <li key={t.id} className="card p-4">
                     <div className="flex flex-wrap items-start gap-3">
                       <div className="min-w-0 flex-1">
                         <p className="font-semibold break-words">{t.title}</p>

@@ -16,7 +16,7 @@ export function PageLoader() {
 
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   return (
-    <div role="alert" className="rounded-xl border border-sandstone bg-paper p-8 text-center">
+    <div role="alert" className="card p-8 text-center">
       <CircleAlert className="mx-auto size-7 text-danger" />
       <p className="mt-3 text-sm">{formError(error)}</p>
       <Button variant="outline" className="mt-4" onClick={onRetry}>

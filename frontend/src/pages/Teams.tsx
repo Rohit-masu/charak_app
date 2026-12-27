@@ -39,7 +39,7 @@ export function TeamsPage() {
           ) : (
             <ul className="grid gap-3 lg:grid-cols-2">
               {teams.map((team) => (
-                <li key={team.id} className="rounded-xl border border-sandstone bg-paper p-4">
+                <li key={team.id} className="card p-4">
                   <div className="flex items-center gap-3">
                     <div className="min-w-0 flex-1">
                       <h2 className="text-lg font-medium">{team.fullName}</h2>

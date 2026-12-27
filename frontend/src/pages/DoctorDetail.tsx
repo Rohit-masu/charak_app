@@ -98,7 +98,7 @@ export function DoctorDetailPage({ user }: { user: Me }) {
               })}
             </section>
 
-            <dl className="mb-10 grid gap-x-6 gap-y-4 rounded-xl border border-sandstone bg-paper p-5 sm:grid-cols-2">
+            <dl className="mb-10 grid gap-x-6 gap-y-4 card p-5 sm:grid-cols-2">
               <Detail label="Mobile">
                 <PhoneLink number={doctor.phone} />
               </Detail>

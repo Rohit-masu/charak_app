@@ -57,7 +57,7 @@ export function DoctorsPage({ user }: { user: Me }) {
             />
           ) : (
             <>
-              <ul className="divide-y divide-sandstone rounded-xl border border-sandstone bg-paper">
+              <ul className="divide-y divide-sandstone card">
                 {doctors.map((d) => (
                   <li key={d.id}>
                     <Link to={`/doctors/${d.id}`} className="flex items-center gap-3 p-4 hover:bg-sand">

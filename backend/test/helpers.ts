@@ -21,7 +21,7 @@ export const roleIds: Record<string, string> = {}
 export const userIds: Record<string, string> = {}
 
 export async function reset(roles: [string, Permission[]][]) {
-  await db.$executeRaw`TRUNCATE users, roles, audit_logs, products, product_batches, stock_movements, site_products, site_offers, site_settings, site_media RESTART IDENTITY CASCADE`
+  await db.$executeRaw`TRUNCATE users, roles, audit_logs, products, product_batches, stock_movements, site_products, site_offers, site_settings, site_media, invoice_counters RESTART IDENTITY CASCADE`
   for (const [key, permissions] of roles) {
     const role = await db.role.create({
       data: { key, name: key, permissions: { create: permissions.map((permission) => ({ permission })) } },

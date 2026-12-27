@@ -98,6 +98,8 @@ publicRouter.get('/site', async (_req, res) => {
     db.siteSetting.findMany(),
   ])
   const shown = new Set(products.map((p) => p.slug))
+  // Only the registration numbers are public; bank details stay on invoices.
+  const business = settings.find((s) => s.key === 'business')?.value as { legalName?: string; gstin?: string; udyam?: string } | undefined
   const values: Record<string, unknown> = {}
   for (const s of settings) {
     const schema = SETTINGS[s.key as SettingKey]
@@ -112,6 +114,7 @@ publicRouter.get('/site', async (_req, res) => {
     // An offer is shown only while every product in it is shown.
     offers: offers.filter((o) => o.items.every((slug) => shown.has(slug))).map(publicOffer),
     ...values,
+    ...(business && { business: { legalName: business.legalName ?? '', gstin: business.gstin ?? '', udyam: business.udyam ?? '' } }),
   })
 })
 

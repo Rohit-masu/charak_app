@@ -108,6 +108,7 @@ async function findVisibleOrder(actor: Actor, id: string) {
         include: { allocations: { include: { batch: { select: { batchNo: true, expiryDate: true } } } } },
       },
       payments: { orderBy: [{ receivedOn: 'asc' }, { createdAt: 'asc' }], include: { recordedBy: { select: { fullName: true } } } },
+      invoice: { select: { number: true, invoiceDate: true } },
     },
   })
   if (!order) throw notFound('Order not found.')
@@ -115,14 +116,22 @@ async function findVisibleOrder(actor: Actor, id: string) {
 }
 
 /** What this user may do next with the order. The server checks again when they do it. */
-function actionsFor(actor: Actor, order: { status: OrderStatus; mrId: string; paidAmount: Prisma.Decimal; total: Prisma.Decimal }) {
+export function actionsFor(
+  actor: Actor,
+  order: { status: OrderStatus; mrId: string; paidAmount: Prisma.Decimal; total: Prisma.Decimal; invoice?: { number: string } | null },
+) {
   const manage = actor.permissions.has('orders.manage')
   const own = actor.permissions.has('orders.own') && order.mrId === actor.id
   const unpaid = order.paidAmount.isZero()
+  const invoiced = !!order.invoice
   return {
     confirm: manage && order.status === 'PLACED',
     dispatch: manage && order.status === 'CONFIRMED',
-    deliver: manage && order.status === 'DISPATCHED',
+    // The MR hands the packs to the doctor, so they may mark their own order delivered (client, Dec 2026).
+    deliver: (manage || own) && order.status === 'DISPATCHED',
+    // Before confirmation the MR or the office may change it; once confirmed only the office; never after dispatch or an invoice.
+    edit: !invoiced && ((order.status === 'PLACED' && (manage || own)) || (order.status === 'CONFIRMED' && manage)),
+    invoice: manage && !invoiced && ['DISPATCHED', 'DELIVERED'].includes(order.status),
     cancel: unpaid && ((manage && ['PLACED', 'CONFIRMED'].includes(order.status)) || (own && order.status === 'PLACED')),
     pay: actor.permissions.has('payments.manage') && order.status !== 'CANCELLED' && order.paidAmount.lt(order.total),
     correct: manage && actor.permissions.has('payments.manage') && order.paidAmount.gt(0),
@@ -181,6 +190,7 @@ ordersRouter.get('/:id', mayView, async (req, res) => {
           at: p.createdAt,
         })),
       }),
+      invoice: amounts && order.invoice ? { number: order.invoice.number, date: toDateString(order.invoice.invoiceDate) } : null,
       actions: actionsFor(actor, order),
     },
   })
@@ -207,12 +217,44 @@ export function lineMoney(unitPrice: Prisma.Decimal, gstRate: Prisma.Decimal, qt
   return { lineTotal, gstAmount }
 }
 
+/** Prices every line from the products (never from the browser) and adds up the order. */
+async function priceLines(tx: Tx, qtyByProduct: Map<string, number>) {
+  const products = await tx.product.findMany({ where: { id: { in: [...qtyByProduct.keys()] } } })
+  const byId = new Map(products.map((p) => [p.id, p]))
+  let subtotal = ZERO
+  let gstAmount = ZERO
+  const lines: Prisma.OrderItemCreateWithoutOrderInput[] = []
+  for (const [productId, qty] of qtyByProduct) {
+    const product = byId.get(productId)
+    if (!product || !product.isActive) throw conflict('A product in this order is no longer available. Please remove it.')
+    const money = lineMoney(product.price, product.gstRate, qty)
+    subtotal = subtotal.plus(money.lineTotal)
+    gstAmount = gstAmount.plus(money.gstAmount)
+    lines.push({
+      product: { connect: { id: productId } },
+      productName: product.name,
+      packSize: product.packSize,
+      hsn: product.hsn,
+      qty,
+      unitPrice: product.price,
+      gstRate: product.gstRate,
+      ...money,
+    })
+  }
+  return { lines, subtotal, gstAmount, total: subtotal.plus(gstAmount) }
+}
+
+/** The same product twice is one line. */
+function qtyMap(items: { productId: string; qty: number }[]) {
+  const qtyByProduct = new Map<string, number>()
+  for (const { productId, qty } of items) qtyByProduct.set(productId, (qtyByProduct.get(productId) ?? 0) + qty)
+  return qtyByProduct
+}
+
 ordersRouter.post('/', requireAny('orders.own'), async (req, res) => {
   const actor = actorOf(req)
   const { doctorId, items, notes, requestId } = placeSchema.parse(req.body)
-  // The same product twice is one line.
-  const qtyByProduct = new Map<string, number>()
-  for (const { productId, qty } of items) qtyByProduct.set(productId, (qtyByProduct.get(productId) ?? 0) + qty)
+  const qtyByProduct = qtyMap(items)
 
   const alreadyDone = () => db.order.findFirst({ where: { requestId, mrId: actor.id }, select: { id: true } })
   let done = await alreadyDone()
@@ -224,39 +266,9 @@ ordersRouter.post('/', requireAny('orders.own'), async (req, res) => {
         if (!doctor) throw notFound('Doctor not found.')
         if (doctor.status !== 'APPROVED') throw conflict('Orders can be placed only for approved doctors.')
 
-        const products = await tx.product.findMany({ where: { id: { in: [...qtyByProduct.keys()] } } })
-        const byId = new Map(products.map((p) => [p.id, p]))
-        let subtotal = ZERO
-        let gstAmount = ZERO
-        const lines: Prisma.OrderItemCreateWithoutOrderInput[] = []
-        for (const [productId, qty] of qtyByProduct) {
-          const product = byId.get(productId)
-          if (!product || !product.isActive) throw conflict('A product in this order is no longer available. Please remove it.')
-          // Prices always come from the product, never from the browser.
-          const money = lineMoney(product.price, product.gstRate, qty)
-          subtotal = subtotal.plus(money.lineTotal)
-          gstAmount = gstAmount.plus(money.gstAmount)
-          lines.push({
-            product: { connect: { id: productId } },
-            productName: product.name,
-            packSize: product.packSize,
-            qty,
-            unitPrice: product.price,
-            gstRate: product.gstRate,
-            ...money,
-          })
-        }
+        const { lines, subtotal, gstAmount, total } = await priceLines(tx, qtyByProduct)
         const order = await tx.order.create({
-          data: {
-            doctorId,
-            mrId: actor.id,
-            notes,
-            subtotal,
-            gstAmount,
-            total: subtotal.plus(gstAmount),
-            requestId,
-            items: { create: lines },
-          },
+          data: { doctorId, mrId: actor.id, notes, subtotal, gstAmount, total, requestId, items: { create: lines } },
         })
         await audit(tx, actor.id, 'order.placed', order.id, {
           number: orderNo(order.number),
@@ -296,13 +308,16 @@ function change(
   to: OrderStatus,
   stamp: 'confirmedAt' | 'dispatchedAt' | 'deliveredAt',
   work?: (tx: Tx, order: Awaited<ReturnType<typeof lockOrder>>, actor: Actor) => Promise<void>,
+  ownToo = false,
 ) {
-  ordersRouter.post(`/:id/${action}`, requireAny('orders.manage'), async (req, res) => {
+  const who = ownToo ? requireAny('orders.manage', 'orders.own') : requireAny('orders.manage')
+  ordersRouter.post(`/:id/${action}`, who, async (req, res) => {
     const actor = actorOf(req)
     const id = parseId(req.params.id, 'Order not found.')
     const { version } = versionSchema.parse(req.body)
     await db.$transaction(async (tx) => {
       const order = await lockOrder(tx, id, version)
+      if (!actor.permissions.has('orders.manage') && order.mrId !== actor.id) throw notFound('Order not found.')
       if (order.status !== from) throw conflict(`Only ${from.toLowerCase()} orders can be marked ${to.toLowerCase()}.`)
       await work?.(tx, order, actor)
       await tx.order.update({ where: { id }, data: { status: to, [stamp]: new Date(), version: { increment: 1 } } })
@@ -363,7 +378,69 @@ change('dispatch', 'CONFIRMED', 'DISPATCHED', 'dispatchedAt', async (tx, order, 
   }
 })
 
-change('deliver', 'DISPATCHED', 'DELIVERED', 'deliveredAt')
+change('deliver', 'DISPATCHED', 'DELIVERED', 'deliveredAt', undefined, true)
+
+// ---------------------------------------------------------------------------
+// Changing an order
+// ---------------------------------------------------------------------------
+
+const editSchema = versionSchema.extend({
+  items: placeSchema.shape.items,
+  notes: optionalText(500),
+})
+
+ordersRouter.put('/:id', requireAny('orders.own', 'orders.manage'), async (req, res) => {
+  const actor = actorOf(req)
+  const id = parseId(req.params.id, 'Order not found.')
+  const { version, items, notes } = editSchema.parse(req.body)
+  await db.$transaction(async (tx) => {
+    const visible = await tx.order.findFirst({ where: { id, AND: visibleOrders(actor) }, select: { id: true } })
+    if (!visible) throw notFound('Order not found.')
+    const order = await lockOrder(tx, id, version)
+    const invoice = await tx.invoice.findUnique({ where: { orderId: id }, select: { number: true } })
+    if (!actionsFor(actor, { ...order, invoice }).edit) {
+      throw conflict(
+        invoice || ['DISPATCHED', 'DELIVERED', 'CANCELLED'].includes(order.status)
+          ? 'This order can no longer be changed.'
+          : 'Only the office can change an order after it is confirmed.',
+      )
+    }
+    const priced = await priceLines(tx, qtyMap(items))
+    if (priced.total.lt(order.paidAmount)) {
+      throw badRequest('Please check the highlighted fields.', {
+        items: `The new total ${priced.total.toFixed(2)} is less than the ${order.paidAmount.toFixed(2)} already paid.`,
+      })
+    }
+    if (order.status === 'CONFIRMED') {
+      const productIds = [...new Set(items.map((i) => i.productId))]
+      const wanted = [...qtyMap(items)].map(([productId, qty]) => {
+        const line = priced.lines.find((l) => l.product.connect?.id === productId)!
+        return { productId, productName: line.productName, packSize: line.packSize, qty }
+      })
+      const short = shortages({ items: wanted }, await usableStock(tx, productIds))
+      if (short.length) throw conflict(`Not enough stock. ${short.join('; ')}.`)
+    }
+    const before = order.items.map((i) => ({ productId: i.productId, qty: i.qty }))
+    await tx.orderItem.deleteMany({ where: { orderId: id } })
+    await tx.order.update({
+      where: { id },
+      data: {
+        notes,
+        subtotal: priced.subtotal,
+        gstAmount: priced.gstAmount,
+        total: priced.total,
+        version: { increment: 1 },
+        items: { create: priced.lines },
+      },
+    })
+    await audit(tx, actor.id, 'order.changed', id, {
+      number: orderNo(order.number),
+      before: { total: order.total.toFixed(2), items: before },
+      after: { total: priced.total.toFixed(2), items: [...qtyMap(items)].map(([productId, qty]) => ({ productId, qty })) },
+    })
+  })
+  res.json({ ok: true })
+})
 
 const cancelSchema = versionSchema.extend({
   reason: z.string().trim().min(3, 'Enter the reason.').max(300, 'Use at most 300 characters.'),
@@ -495,7 +572,7 @@ paymentsRouter.get('/', requireAny('payments.manage', 'reports.view'), async (re
 })
 
 /** Doctors an MR may order for, with the products and prices they may order. */
-ordersRouter.get('/new/options', requireAny('orders.own'), async (req, res) => {
+ordersRouter.get('/new/options', requireAny('orders.own', 'orders.manage'), async (req, res) => {
   const actor = actorOf(req)
   const [doctors, products] = await Promise.all([
     db.doctor.findMany({

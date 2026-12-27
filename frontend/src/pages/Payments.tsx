@@ -52,7 +52,7 @@ export function PaymentsPage() {
               <p className="mb-2 text-sm text-muted">
                 {total} {total === 1 ? 'payment' : 'payments'} · <span className="font-semibold text-charcoal">{money(sum)}</span> in all
               </p>
-              <ul className="divide-y divide-sandstone rounded-xl border border-sandstone bg-paper">
+              <ul className="divide-y divide-sandstone card">
                 {payments.map((p) => (
                   <li key={p.id} className="flex flex-col gap-1 p-4 sm:flex-row sm:items-center sm:gap-4">
                     <div className="min-w-0 flex-1">

@@ -17,7 +17,7 @@ export function MyTeamPage() {
           members.length === 0 ? (
             <EmptyState title="No one assigned yet" text="Admin has not assigned any employees to you." />
           ) : (
-            <ul className="divide-y divide-sandstone rounded-xl border border-sandstone bg-paper">
+            <ul className="divide-y divide-sandstone card">
               {members.map((member) => (
                 <li key={member.id} className="flex flex-wrap items-center gap-3 p-4">
                   <p className="min-w-40 flex-1 font-semibold">{member.fullName}</p>

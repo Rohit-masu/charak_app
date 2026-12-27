@@ -56,13 +56,17 @@ if ((await db.siteProduct.count()) === 0 && (await db.siteOffer.count()) === 0) 
       price: '2999.00',
     },
     {
-      slug: 'rati-shakti-oil', name: 'Rati Shakti Oil', category: 'Oil', badge: 'Coming soon',
-      description: 'Rati Shakti Oil from Charak Ayurveda. Pack details and ingredients will be added here soon.',
+      // As printed on the pack (client photos, Dec 2026). Ingredients still to come from the client.
+      slug: 'rati-shakti-oil', name: 'Rati Shakti Oil', category: 'Oil', size: '50 ml spray',
+      tagline: 'Herbal Massage Oil · For Hair · Skin · Body',
+      description: 'Rati Shakti Herbal Massage Oil from Charak Ayurveda, in a 50 ml spray bottle, for hair, skin and body.',
       price: '1999.00',
     },
     {
-      slug: 'rati-shakti-majun', name: 'Rati Shakti Majun', category: 'Majun', badge: 'Coming soon',
-      description: 'Rati Shakti Majun from Charak Ayurveda. Pack details and ingredients will be added here soon.',
+      slug: 'rati-shakti-majun', name: 'Rati Shakti Majun', category: 'Majun', size: '100 g',
+      tagline: 'Herbal Avaleh · Strength · Vitality · Wellness',
+      description: 'Rati Shakti Majun, an Ayurvedic herbal avaleh from Charak Ayurveda, in a 100 g jar.',
+      highlights: ['Strength', 'Vitality', 'Wellness'],
       price: '2999.00',
     },
   ]
@@ -98,7 +102,7 @@ if ((await db.siteSetting.count()) === 0) {
         value: {
           whatsappNumber: '919711654213',
           phoneDisplay: '+91 97116 54213',
-          email: '',
+          email: 'official@ayurvedacharak.com',
           address: '2nd Floor, Plot No. 3, Sainik Vihar, Rajapur Khurd, Mohan Garden, New Delhi – 110059',
           hours: 'Monday – Saturday, 9:00 AM – 6:00 PM',
         },

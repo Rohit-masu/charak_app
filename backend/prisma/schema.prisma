@@ -41,6 +41,7 @@ model User {
   targetsSet       Target[]      @relation("targetSetBy")
   siteMedia        SiteMedia[]
   siteSettingsEdit SiteSetting[]
+  invoicesIssued   Invoice[]     @relation("invoiceIssuedBy")
 
   @@map("users")
 }
@@ -344,6 +345,7 @@ model Order {
   mr       User        @relation("orderMr", fields: [mrId], references: [id], onDelete: Restrict)
   items    OrderItem[]
   payments Payment[]
+  invoice  Invoice?
 
   @@index([mrId, placedAt])
   @@index([doctorId, placedAt])
@@ -359,6 +361,8 @@ model OrderItem {
   /// Name and pack size when ordered, so old orders read the same after a product is renamed.
   productName String  @map("product_name")
   packSize    String  @map("pack_size")
+  /// HSN code as it was when the order was placed, for the GST invoice.
+  hsn         String?
   qty         Int
   unitPrice   Decimal @map("unit_price") @db.Decimal(12, 2)
   gstRate     Decimal @map("gst_rate") @db.Decimal(5, 2)
@@ -571,4 +575,40 @@ model SiteSetting {
   updatedBy User? @relation(fields: [updatedById], references: [id], onDelete: SetNull)
 
   @@map("site_settings")
+}
+
+/// GST tax invoice for an order. Issued once, after dispatch, and never changed.
+model Invoice {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  orderId       String   @unique @map("order_id") @db.Uuid
+  /// Such as CA/2026-27/0001: prefix, financial year (April to March) and a number that restarts every year.
+  number        String   @unique
+  financialYear String   @map("financial_year")
+  sequence      Int
+  invoiceDate   DateTime @map("invoice_date") @db.Date
+  /// The seller's details as they were on the invoice date (legal name, address, GSTIN, bank).
+  seller        Json
+  buyerName     String   @map("buyer_name")
+  buyerAddress  String   @map("buyer_address")
+  buyerGstin    String?  @map("buyer_gstin")
+  /// Two-digit GST state code of the place of supply.
+  placeOfSupply String   @map("place_of_supply")
+  /// Same state as the seller: CGST + SGST; otherwise IGST.
+  intraState    Boolean  @map("intra_state")
+  issuedById    String   @map("issued_by_id") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  order    Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  issuedBy User  @relation("invoiceIssuedBy", fields: [issuedById], references: [id], onDelete: Restrict)
+
+  @@unique([financialYear, sequence])
+  @@map("invoices")
+}
+
+/// The last invoice number used in each financial year.
+model InvoiceCounter {
+  financialYear String @id @map("financial_year")
+  last          Int
+
+  @@map("invoice_counters")
 }

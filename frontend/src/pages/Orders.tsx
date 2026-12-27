@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, Minus, Plus, ShoppingBag } from 'lucide-react'
-import { useMemo, useState, type FormEvent } from 'react'
+import { ArrowLeft, Ban, CheckCircle2, FileText, Minus, Pencil, Plus, ReceiptIndianRupee, Save, ShoppingBag, Truck, Undo2, Wallet } from 'lucide-react'
+import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Pager } from '@/components/Pager'
 import { Badge, EmptyState, PageHeader, QueryView } from '@/components/states'
@@ -22,6 +22,7 @@ import {
   type PaymentMode,
 } from '@/lib/sales'
 import { newRequestId, useSave } from '@/lib/save'
+import { InvoiceDialog } from './Invoice'
 
 const entries = <K extends string>(labels: Record<K, string>) => Object.entries(labels) as [K, string][]
 
@@ -57,7 +58,7 @@ export function OrdersPage({ user }: { user: Me }) {
         text={can(user, 'orders.own') ? 'Orders you take from your approved doctors.' : undefined}
         action={
           can(user, 'orders.own') && (
-            <Link to="/orders/new" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-charcoal px-4 text-sm font-semibold text-ivory hover:bg-graphite">
+            <Link to="/orders/new" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-shell px-4 text-sm font-semibold text-ivory shadow-sm hover:bg-shell-2">
               <Plus className="size-4" /> New order
             </Link>
           )
@@ -79,7 +80,7 @@ export function OrdersPage({ user }: { user: Me }) {
               <p className="mb-2 text-sm text-muted">
                 {total} {total === 1 ? 'order' : 'orders'}
               </p>
-              <ul className="divide-y divide-sandstone rounded-xl border border-sandstone bg-paper">
+              <ul className="divide-y divide-sandstone card">
                 {orders.map((o) => (
                   <li key={o.id}>
                     <Link to={`/orders/${o.id}`} className="flex flex-col gap-2 p-4 hover:bg-sand/60 sm:flex-row sm:items-center">
@@ -133,8 +134,6 @@ export function NewOrderPage() {
   const save = useSave('/orders', 'POST', () => undefined)
   const errors = fieldErrors(save.error)
 
-  const set = (id: string, value: number) => setQty((now) => ({ ...now, [id]: Math.max(0, Math.min(9999, value)) }))
-
   return (
     <>
       <Link to="/orders" className="mb-4 inline-flex items-center gap-2 text-sm font-semibold text-muted hover:text-charcoal">
@@ -146,11 +145,7 @@ export function NewOrderPage() {
           if (doctors.length === 0) {
             return <EmptyState title="No approved doctors yet" text="Orders can be taken only from doctors that Admin has approved." />
           }
-          const lines = products.filter((p) => (qty[p.id] ?? 0) > 0)
-          const estimate = lines.reduce((sum, p) => {
-            const line = Number(p.price) * qty[p.id]!
-            return sum + line + (line * Number(p.gstRate)) / 100
-          }, 0)
+          const { lines, estimate } = totalOf(products, qty)
           const submit = (event: FormEvent) => {
             event.preventDefault()
             save.mutate(
@@ -169,63 +164,148 @@ export function NewOrderPage() {
                 options={[['', 'Choose a doctor'], ...doctors.map((d) => [d.id, `${d.name} · ${d.clinicName}, ${d.city}`])]}
               />
               {errors.doctorId && <p className="text-sm text-danger">{errors.doctorId}</p>}
-              <section aria-label="Products">
-                <h2 className="mb-2 text-sm font-semibold">Products</h2>
-                {products.length === 0 ? (
-                  <EmptyState title="No products available" />
-                ) : (
-                  <ul className="divide-y divide-sandstone rounded-xl border border-sandstone bg-paper">
-                    {products.map((p) => {
-                      const value = qty[p.id] ?? 0
-                      return (
-                        <li key={p.id} className="flex items-center gap-3 p-3">
-                          <div className="min-w-0 flex-1">
-                            <p className="font-semibold break-words">
-                              {p.name} <span className="font-normal text-muted">{p.packSize}</span>
-                            </p>
-                            <p className="text-sm text-muted">
-                              {money(p.price)} + {Number(p.gstRate)}% GST
-                            </p>
-                          </div>
-                          <div className="flex items-center gap-1">
-                            <Button variant="outline" className="size-11 px-0" aria-label={`One less ${p.name}`} disabled={value === 0} onClick={() => set(p.id, value - 1)}>
-                              <Minus />
-                            </Button>
-                            <input
-                              aria-label={`Quantity of ${p.name} ${p.packSize}`}
-                              inputMode="numeric"
-                              value={value || ''}
-                              placeholder="0"
-                              onChange={(e) => set(p.id, Number(e.target.value.replace(/\D/g, '')) || 0)}
-                              className="h-11 w-14 rounded-lg border border-sandstone bg-white text-center text-base tabular-nums"
-                            />
-                            <Button variant="outline" className="size-11 px-0" aria-label={`One more ${p.name}`} onClick={() => set(p.id, value + 1)}>
-                              <Plus />
-                            </Button>
-                          </div>
-                        </li>
-                      )
-                    })}
-                  </ul>
-                )}
-                {errors.items && <p className="mt-1 text-sm text-danger">{errors.items}</p>}
-              </section>
+              <ProductLines products={products} qty={qty} onChange={setQty} error={errors.items} />
               <TextField label="Note for the office (optional)" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} error={errors.notes} />
-              <div className="sticky bottom-20 rounded-xl border border-sandstone bg-paper p-4 shadow-lg lg:bottom-4">
-                <div className="mb-3 flex items-baseline justify-between">
-                  <span className="text-sm text-muted">
-                    {lines.length} {lines.length === 1 ? 'product' : 'products'} · about
-                  </span>
-                  <span className="font-display text-2xl tabular-nums">{money(String(estimate))}</span>
-                </div>
-                <Button type="submit" className="w-full" disabled={save.isPending || !doctorId || lines.length === 0}>
-                  <ShoppingBag /> {save.isPending ? 'Placing…' : 'Place order'}
-                </Button>
-                <p className="mt-2 text-center text-xs text-muted">The office confirms the final bill and stock.</p>
-              </div>
+              <SubmitBar count={lines.length} estimate={estimate} disabled={save.isPending || !doctorId || lines.length === 0}>
+                <ShoppingBag /> {save.isPending ? 'Placing…' : 'Place order'}
+              </SubmitBar>
             </form>
           )
         }}
+      </QueryView>
+    </>
+  )
+}
+
+type Product = Options['products'][number]
+type Quantities = Record<string, number>
+
+const totalOf = (products: Product[], qty: Quantities) => {
+  const lines = products.filter((p) => (qty[p.id] ?? 0) > 0)
+  const estimate = lines.reduce((sum, p) => {
+    const line = Number(p.price) * qty[p.id]!
+    return sum + line + (line * Number(p.gstRate)) / 100
+  }, 0)
+  return { lines, estimate }
+}
+
+function ProductLines({ products, qty, onChange, error }: { products: Product[]; qty: Quantities; onChange: (set: (now: Quantities) => Quantities) => void; error?: string }) {
+  const set = (id: string, value: number) => onChange((now) => ({ ...now, [id]: Math.max(0, Math.min(9999, value)) }))
+  return (
+    <section aria-label="Products">
+      <h2 className="mb-2 text-sm font-semibold">Products</h2>
+      {products.length === 0 ? (
+        <EmptyState title="No products available" />
+      ) : (
+        <ul className="card divide-y divide-sandstone">
+          {products.map((p) => {
+            const value = qty[p.id] ?? 0
+            return (
+              <li key={p.id} className="flex items-center gap-3 p-3">
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold break-words">
+                    {p.name} <span className="font-normal text-muted">{p.packSize}</span>
+                  </p>
+                  <p className="text-sm text-muted">
+                    {money(p.price)} + {Number(p.gstRate)}% GST
+                  </p>
+                </div>
+                <div className="flex items-center gap-1">
+                  <Button variant="outline" className="size-11 px-0" aria-label={`One less ${p.name}`} disabled={value === 0} onClick={() => set(p.id, value - 1)}>
+                    <Minus />
+                  </Button>
+                  <input
+                    aria-label={`Quantity of ${p.name} ${p.packSize}`}
+                    inputMode="numeric"
+                    value={value || ''}
+                    placeholder="0"
+                    onChange={(e) => set(p.id, Number(e.target.value.replace(/\D/g, '')) || 0)}
+                    className="h-11 w-14 rounded-xl border border-sandstone bg-white text-center text-base tabular-nums"
+                  />
+                  <Button variant="outline" className="size-11 px-0" aria-label={`One more ${p.name}`} onClick={() => set(p.id, value + 1)}>
+                    <Plus />
+                  </Button>
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {error && <p className="mt-1 text-sm text-danger">{error}</p>}
+    </section>
+  )
+}
+
+function SubmitBar({ count, estimate, disabled, children }: { count: number; estimate: number; disabled: boolean; children: ReactNode }) {
+  return (
+    <div className="card sticky bottom-20 p-4 shadow-lg lg:bottom-4">
+      <div className="mb-3 flex items-baseline justify-between">
+        <span className="text-sm text-muted">
+          {count} {count === 1 ? 'product' : 'products'} · about
+        </span>
+        <span className="font-display text-2xl tabular-nums">{money(String(estimate))}</span>
+      </div>
+      <Button type="submit" className="w-full" disabled={disabled}>
+        {children}
+      </Button>
+      <p className="mt-2 text-center text-xs text-muted">The office confirms the final bill and stock.</p>
+    </div>
+  )
+}
+
+/** Changes the packs of an order that is not dispatched yet. The server re-checks every rule. */
+export function EditOrderPage() {
+  const { id = '' } = useParams()
+  const navigate = useNavigate()
+  const order = useQuery({ queryKey: ['order', id], queryFn: async () => (await api<{ order: OrderDetail }>(`/orders/${id}`)).order })
+  const options = useQuery({ queryKey: ['order-options'], queryFn: () => api<Options>('/orders/new/options') })
+  const [qty, setQty] = useState<Quantities | null>(null)
+  const [notes, setNotes] = useState<string | null>(null)
+  const save = useSave(`/orders/${id}`, 'PUT', () => navigate(`/orders/${id}`, { replace: true }))
+  const errors = fieldErrors(save.error)
+
+  return (
+    <>
+      <Link to={`/orders/${id}`} className="mb-4 inline-flex items-center gap-2 text-sm font-semibold text-muted hover:text-charcoal">
+        <ArrowLeft className="size-4" /> Back to the order
+      </Link>
+      <QueryView query={order}>
+        {(o) => (
+          <QueryView query={options}>
+            {({ products }) => {
+              if (!o.actions.edit) {
+                return <EmptyState title="This order can no longer be changed" text="Orders are changed only before they are dispatched or billed." />
+              }
+              const start = Object.fromEntries(o.items.map((i) => [i.productId, i.qty]))
+              const now = qty ?? start
+              // A product taken off sale stays on the order until it is removed here.
+              const shown = [
+                ...products,
+                ...o.items
+                  .filter((i) => !products.some((p) => p.id === i.productId))
+                  .map((i) => ({ id: i.productId, name: i.productName, packSize: i.packSize, price: i.unitPrice ?? '0', gstRate: i.gstRate ?? '0' })),
+              ]
+              const { lines, estimate } = totalOf(shown, now)
+              const submit = (event: FormEvent) => {
+                event.preventDefault()
+                save.mutate({ version: o.version, items: lines.map((p) => ({ productId: p.id, qty: now[p.id] })), notes: notes ?? o.notes ?? '' })
+              }
+              return (
+                <>
+                  <PageHeader title={`Change ${o.number}`} text={`${o.doctor.name} · ${o.doctor.clinicName}. Prices are taken again from today's price list.`} />
+                  <form onSubmit={submit} className="space-y-5">
+                    <FormError message={formError(save.error)} />
+                    <ProductLines products={shown} qty={now} onChange={(set) => setQty(set(now))} error={errors.items} />
+                    <TextField label="Note for the office (optional)" value={notes ?? o.notes ?? ''} onChange={(e) => setNotes(e.target.value)} maxLength={500} error={errors.notes} />
+                    <SubmitBar count={lines.length} estimate={estimate} disabled={save.isPending || lines.length === 0}>
+                      <Save /> {save.isPending ? 'Saving…' : 'Save changes'}
+                    </SubmitBar>
+                  </form>
+                </>
+              )
+            }}
+          </QueryView>
+        )}
       </QueryView>
     </>
   )
@@ -238,7 +318,7 @@ export function NewOrderPage() {
 export function OrderDetailPage() {
   const { id = '' } = useParams()
   const query = useQuery({ queryKey: ['order', id], queryFn: async () => (await api<{ order: OrderDetail }>(`/orders/${id}`)).order })
-  const [dialog, setDialog] = useState<'confirm' | 'dispatch' | 'deliver' | 'cancel' | 'pay' | 'correct' | null>(null)
+  const [dialog, setDialog] = useState<DialogName | null>(null)
 
   return (
     <>
@@ -268,6 +348,7 @@ export function OrderDetailPage() {
               </div>
               <Timeline order={order} />
             </div>
+            {dialog === 'invoice' && <InvoiceDialog order={order} onClose={() => setDialog(null)} />}
             {dialog === 'cancel' && <CancelDialog order={order} onClose={() => setDialog(null)} />}
             {(dialog === 'pay' || dialog === 'correct') && <PaymentDialog order={order} correction={dialog === 'correct'} onClose={() => setDialog(null)} />}
             {(dialog === 'confirm' || dialog === 'dispatch' || dialog === 'deliver') && (
@@ -280,27 +361,58 @@ export function OrderDetailPage() {
   )
 }
 
-function Actions({ order, onOpen }: { order: OrderDetail; onOpen: (d: 'confirm' | 'dispatch' | 'deliver' | 'cancel' | 'pay' | 'correct') => void }) {
+type DialogName = 'confirm' | 'dispatch' | 'deliver' | 'cancel' | 'pay' | 'correct' | 'invoice'
+
+const linkButton = 'inline-flex min-h-11 items-center justify-center gap-2 card px-4 text-sm font-semibold hover:bg-sand [&_svg]:size-4'
+
+function Actions({ order, onOpen }: { order: OrderDetail; onOpen: (d: DialogName) => void }) {
   const a = order.actions
-  if (!Object.values(a).some(Boolean)) return null
+  if (!Object.values(a).some(Boolean) && !order.invoice) return null
   return (
     <div className="mb-6 flex flex-wrap gap-2">
-      {a.confirm && <Button onClick={() => onOpen('confirm')}>Confirm order</Button>}
-      {a.dispatch && <Button onClick={() => onOpen('dispatch')}>Mark dispatched</Button>}
-      {a.deliver && <Button onClick={() => onOpen('deliver')}>Mark delivered</Button>}
+      {a.confirm && (
+        <Button onClick={() => onOpen('confirm')}>
+          <CheckCircle2 /> Confirm order
+        </Button>
+      )}
+      {a.dispatch && (
+        <Button onClick={() => onOpen('dispatch')}>
+          <Truck /> Mark dispatched
+        </Button>
+      )}
+      {a.deliver && (
+        <Button onClick={() => onOpen('deliver')}>
+          <CheckCircle2 /> Mark delivered
+        </Button>
+      )}
+      {a.invoice && (
+        <Button onClick={() => onOpen('invoice')}>
+          <ReceiptIndianRupee /> Make GST invoice
+        </Button>
+      )}
+      {order.invoice && (
+        <Link to={`/orders/${order.id}/invoice`} className={linkButton}>
+          <FileText /> Invoice {order.invoice.number}
+        </Link>
+      )}
+      {a.edit && (
+        <Link to={`/orders/${order.id}/edit`} className={linkButton}>
+          <Pencil /> Change order
+        </Link>
+      )}
       {a.pay && (
         <Button variant="outline" onClick={() => onOpen('pay')}>
-          Record payment
+          <Wallet /> Record payment
         </Button>
       )}
       {a.correct && (
         <Button variant="ghost" onClick={() => onOpen('correct')}>
-          Correct a payment
+          <Undo2 /> Correct a payment
         </Button>
       )}
       {a.cancel && (
         <Button variant="ghost" className="text-danger" onClick={() => onOpen('cancel')}>
-          Cancel order
+          <Ban /> Cancel order
         </Button>
       )}
     </div>
@@ -309,7 +421,7 @@ function Actions({ order, onOpen }: { order: OrderDetail; onOpen: (d: 'confirm' 
 
 function Items({ order }: { order: OrderDetail }) {
   return (
-    <section aria-label="Products" className="rounded-xl border border-sandstone bg-paper">
+    <section aria-label="Products" className="card">
       <ul className="divide-y divide-sandstone">
         {order.items.map((i) => (
           <li key={i.id} className="flex gap-3 p-4">
@@ -361,7 +473,7 @@ function Payments({ order }: { order: OrderDetail }) {
       {order.payments!.length === 0 ? (
         <p className="rounded-xl border border-dashed border-sandstone p-4 text-sm text-muted">No payment recorded yet.</p>
       ) : (
-        <ul className="divide-y divide-sandstone rounded-xl border border-sandstone bg-paper">
+        <ul className="divide-y divide-sandstone card">
           {order.payments!.map((p) => (
             <li key={p.id} className="flex gap-3 p-4 text-sm">
               <div className="min-w-0 flex-1">
@@ -391,7 +503,7 @@ function Timeline({ order }: { order: OrderDetail }) {
     ['Delivered', order.deliveredAt],
   ]
   return (
-    <aside className="space-y-4 self-start rounded-xl border border-sandstone bg-paper p-4 text-sm">
+    <aside className="space-y-4 self-start card p-4 text-sm">
       <ol className="space-y-2">
         {steps.map(([label, at]) => (
           <li key={label} className="flex justify-between gap-3">

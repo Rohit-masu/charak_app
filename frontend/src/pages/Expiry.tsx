@@ -42,7 +42,7 @@ export function ExpiryPage() {
               {shown.length === 0 ? (
                 <EmptyState title="Nothing here" text="No batches in this group." />
               ) : (
-                <ul className="divide-y divide-sandstone rounded-xl border border-sandstone bg-paper">
+                <ul className="divide-y divide-sandstone card">
                   {shown.map((b) => (
                     <li key={b.id}>
                       <Link to={`/products/${b.product.id}`} className="flex items-center gap-4 p-4 hover:bg-sand">

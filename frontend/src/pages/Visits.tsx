@@ -54,7 +54,7 @@ export function VisitsPage({ user }: { user: Me }) {
 
 export function VisitList({ visits, showDoctor }: { visits: Visit[]; showDoctor: boolean }) {
   return (
-    <ul className="divide-y divide-sandstone rounded-xl border border-sandstone bg-paper">
+    <ul className="divide-y divide-sandstone card">
       {visits.map((visit) => (
         <li key={visit.id} className="flex flex-col gap-2 p-4 sm:flex-row sm:items-start">
           <div className="min-w-0 flex-1">

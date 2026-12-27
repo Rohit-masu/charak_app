@@ -44,7 +44,7 @@ export function TargetsPage({ user }: { user: Me }) {
           ) : (
             <ul className="grid gap-3 md:grid-cols-2">
               {targets.map((t) => (
-                <li key={t.id} className="rounded-xl border border-sandstone bg-paper p-4">
+                <li key={t.id} className="card p-4">
                   <div className="mb-3 flex items-start justify-between gap-3">
                     <div>
                       <p className="font-semibold">{t.user.fullName}</p>

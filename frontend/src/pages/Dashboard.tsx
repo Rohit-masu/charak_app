@@ -26,7 +26,7 @@ export function DashboardPage({ user }: { user: Me }) {
             <Link
               key={to}
               to={to}
-              className="flex min-h-16 items-center gap-4 rounded-xl border border-sandstone bg-paper p-4 font-semibold hover:bg-sand"
+              className="flex min-h-16 items-center gap-4 card p-4 font-semibold hover:bg-sand"
             >
               <Icon className="size-5 text-bronze-dark" />
               <span className="flex-1">{label}</span>
@@ -66,7 +66,7 @@ function VisitCount() {
 }
 
 const CountCard = ({ label, value, to }: { label: string; value: number | undefined; to: string }) => (
-  <Link to={to} className="rounded-xl border border-sandstone bg-paper p-4 hover:bg-sand">
+  <Link to={to} className="card p-4 hover:bg-sand">
     <span className="block font-display text-3xl">{value ?? '–'}</span>
     <span className="block text-sm text-muted">{label}</span>
   </Link>
@@ -118,7 +118,7 @@ function EmployeeCounts() {
           return (
             <dl className="grid grid-cols-2 gap-3 lg:grid-cols-5">
               {[['Total', active.length] as const, ...[...counts].sort()].map(([label, value]) => (
-                <div key={label} className="flex flex-col-reverse justify-end rounded-xl border border-sandstone bg-paper p-4">
+                <div key={label} className="flex flex-col-reverse justify-end card p-4">
                   <dt className="text-sm text-muted">{label}</dt>
                   <dd className="font-display text-3xl">{value}</dd>
                 </div>

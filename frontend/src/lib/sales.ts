@@ -61,6 +61,7 @@ export interface OrderDetail extends Amounts {
   doctor: { id: string; name: string; clinicName: string; city: string; phone: string; address: string | null; canOpen: boolean }
   items: {
     id: string
+    productId: string
     productName: string
     packSize: string
     qty: number
@@ -82,7 +83,9 @@ export interface OrderDetail extends Amounts {
     by: string
     at: string
   }[]
-  actions: { confirm: boolean; dispatch: boolean; deliver: boolean; cancel: boolean; pay: boolean; correct: boolean }
+  /** Shown only to users who see amounts. */
+  invoice?: { number: string; date: string } | null
+  actions: { confirm: boolean; dispatch: boolean; deliver: boolean; cancel: boolean; pay: boolean; correct: boolean; edit: boolean; invoice: boolean }
 }
 
 export interface AttendanceDay {
@@ -142,3 +145,50 @@ export const queryOf = (values: Record<string, string | number | undefined>) => 
   const text = params.toString()
   return text ? `?${text}` : ''
 }
+
+/** The seller's details, entered once under Sales → Invoice settings. */
+export interface Business {
+  legalName: string
+  tradeName: string
+  address: string
+  gstin: string
+  udyam: string
+  phone: string
+  email: string
+  bankName: string
+  accountName: string
+  accountNumber: string
+  ifsc: string
+  upiId: string
+  invoicePrefix: string
+  terms: string
+}
+
+export interface Invoice {
+  number: string
+  date: string
+  order: string
+  seller: Business
+  buyer: { name: string; address: string; gstin: string | null }
+  placeOfSupply: { code: string; name: string }
+  intraState: boolean
+  lines: {
+    name: string
+    hsn: string
+    qty: number
+    rate: string
+    taxable: string
+    gstRate: string
+    cgst: string | null
+    sgst: string | null
+    igst: string | null
+    total: string
+  }[]
+  totals: { taxable: string; cgst: string | null; sgst: string | null; igst: string | null; gst: string; total: string; words: string }
+  paid: string
+  due: string
+}
+
+/** GST state code → name, such as "07" → "Delhi". */
+export type States = Record<string, string>
+export const stateOptions = (states: States) => Object.entries(states).map(([code, name]) => [code, `${code} · ${name}`])

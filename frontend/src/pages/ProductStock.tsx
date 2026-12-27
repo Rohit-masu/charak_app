@@ -52,7 +52,7 @@ export function ProductStockPage({ user }: { user: Me }) {
                 {shown.length === 0 ? (
                   <EmptyState title="No stock" text="There is no batch with stock for this product." />
                 ) : (
-                  <ul className="divide-y divide-sandstone rounded-xl border border-sandstone bg-paper">
+                  <ul className="divide-y divide-sandstone card">
                     {shown.map((batch) => (
                       <li key={batch.id} className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center">
                         <div className="min-w-0 flex-1">
@@ -134,7 +134,7 @@ function History({ productId }: { productId: string }) {
       ) : rows.length === 0 ? (
         <EmptyState title="No stock movements yet" />
       ) : (
-        <ol className="divide-y divide-sandstone rounded-xl border border-sandstone bg-paper">
+        <ol className="divide-y divide-sandstone card">
           {rows.map((m) => (
             <li key={m.id} className="flex gap-4 px-4 py-3 text-sm">
               <div className="min-w-0 flex-1">

@@ -19,7 +19,8 @@ import { RolesPage } from './pages/Roles'
 import { TeamsPage } from './pages/Teams'
 import { VisitsPage } from './pages/Visits'
 import { AttendancePage } from './pages/Attendance'
-import { NewOrderPage, OrderDetailPage, OrdersPage } from './pages/Orders'
+import { InvoicePage, InvoiceSettingsPage } from './pages/Invoice'
+import { EditOrderPage, NewOrderPage, OrderDetailPage, OrdersPage } from './pages/Orders'
 import { PaymentsPage } from './pages/Payments'
 import { ReportsPage } from './pages/Reports'
 import { TargetsPage } from './pages/Targets'
@@ -79,6 +80,9 @@ export function App() {
         <Route path="orders" element={allow(ORDERS, <OrdersPage user={user} />)} />
         <Route path="orders/new" element={allow(['orders.own'], <NewOrderPage />)} />
         <Route path="orders/:id" element={allow(ORDERS, <OrderDetailPage />)} />
+        <Route path="orders/:id/edit" element={allow(['orders.own', 'orders.manage'], <EditOrderPage />)} />
+        <Route path="orders/:id/invoice" element={allow(ORDERS, <InvoicePage />)} />
+        <Route path="invoice-settings" element={allow(['orders.manage'], <InvoiceSettingsPage />)} />
         <Route path="payments" element={allow(['payments.manage', 'reports.view'], <PaymentsPage />)} />
         <Route path="attendance" element={allow(['attendance.own', 'attendance.team', 'attendance.view'], <AttendancePage user={user} />)} />
         <Route path="tasks" element={allow(['tasks.own', 'tasks.team', 'tasks.manage'], <TasksPage user={user} />)} />

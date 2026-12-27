@@ -21,6 +21,40 @@
   --color-success: #2f6b46;
 }
 
+/* The app frame takes the colour of the signed-in role, so Admin and MR screens are told apart at a glance. */
+@theme inline {
+  --color-shell: var(--shell);
+  --color-shell-2: var(--shell-2);
+  --color-accent: var(--accent);
+}
+:root,
+[data-role='admin'] {
+  --shell: #1e1c1a;
+  --shell-2: #2f2b27;
+  --accent: #d8bf96;
+}
+[data-role='mr'] {
+  --shell: #173a2b;
+  --shell-2: #225240;
+  --accent: #b5dcc0;
+}
+[data-role='tl'] {
+  --shell: #1c2a45;
+  --shell-2: #293b5e;
+  --accent: #b9c9ee;
+}
+[data-role='staff'] {
+  --shell: #15393f;
+  --shell-2: #1f5059;
+  --accent: #a9d7dc;
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-sandstone/70 bg-paper shadow-[0_1px_2px_rgb(30_28_26/0.04),0_6px_20px_-12px_rgb(30_28_26/0.18)];
+  }
+}
+
 @layer base {
   html {
     -webkit-tap-highlight-color: transparent;
@@ -39,6 +73,16 @@
   }
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-bronze-dark;
+  }
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+  body {
+    background: white;
   }
 }
 

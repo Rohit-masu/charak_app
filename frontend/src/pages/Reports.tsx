@@ -95,7 +95,7 @@ function Tile({ label, value, note, to, small }: { label: string; value: string;
       {note && <span className="mt-1 block text-xs text-muted">{note}</span>}
     </>
   )
-  const className = 'rounded-xl border border-sandstone bg-paper p-4'
+  const className = 'card p-4'
   return to ? (
     <Link to={to} className={`${className} hover:bg-sand`}>
       {body}
@@ -113,7 +113,7 @@ function DailyChart({ days }: { days: Summary['days'] }) {
   const top = tick * Math.ceil(max / tick || 1)
   const showEvery = Math.ceil(days.length / 8)
   return (
-    <section aria-label="Order value per day" className="rounded-xl border border-sandstone bg-paper p-4">
+    <section aria-label="Order value per day" className="card p-4">
       <h2 className="text-lg font-medium">Order value per day</h2>
       {max === 0 ? (
         <p className="mt-2 text-sm text-muted">No orders in this period.</p>
@@ -191,7 +191,7 @@ function niceStep(max: number) {
 function People({ people }: { people: Summary['people'] }) {
   const max = Math.max(...people.map((p) => Number(p.orderValue)), 1)
   return (
-    <section aria-label="By employee" className="rounded-xl border border-sandstone bg-paper p-4">
+    <section aria-label="By employee" className="card p-4">
       <h2 className="mb-3 text-lg font-medium">By employee</h2>
       {people.length === 0 ? (
         <EmptyState title="No field work in this period" />
@@ -237,7 +237,7 @@ function People({ people }: { people: Summary['people'] }) {
 function TopProducts({ products }: { products: Summary['topProducts'] }) {
   const max = Math.max(...products.map((p) => p.qty), 1)
   return (
-    <section aria-label="Top products" className="rounded-xl border border-sandstone bg-paper p-4">
+    <section aria-label="Top products" className="card p-4">
       <h2 className="mb-3 text-lg font-medium">Top products</h2>
       {products.length === 0 ? (
         <EmptyState title="No products ordered in this period" />

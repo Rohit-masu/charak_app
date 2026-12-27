@@ -268,3 +268,73 @@ test('website images: only real images are stored, and are served to anyone', as
   assert.equal(image.status, 200)
   assert.equal(Buffer.from(image.body).length, png.length)
 })
+
+test('orders can be changed before dispatch: by the MR until confirmed, then only by the office', async () => {
+  const id = (await place(mr1, { items: [{ productId: powderId, qty: 1 }] })).body.id
+  const edit = async (client: Client, items: object[], notes = '') => {
+    const { version } = await db.order.findUniqueOrThrow({ where: { id } })
+    return client.call('PUT', `/orders/${id}`, { version, items, notes })
+  }
+  assert.equal((await edit(mr1, [{ productId: powderId, qty: 2 }], 'Two jars')).status, 200)
+  let o = await order(mr1, id)
+  assert.equal(o.total, '1792.00') // 2 × 800 + 12% GST
+  assert.equal(o.notes, 'Two jars')
+  assert.equal(o.actions.edit, true)
+  assert.equal((await edit(mr2, [{ productId: powderId, qty: 1 }])).status, 404)
+  assert.equal((await step(admin, id, 'confirm')).status, 200)
+  assert.equal((await edit(mr1, [{ productId: powderId, qty: 1 }])).status, 409)
+  assert.equal((await pay(accounts, id, '1000')).status, 201)
+  assert.deepEqual(fieldsOf(await edit(admin, [{ productId: powderId, qty: 1 }])), ['items']) // 896 < 1000 paid
+  assert.equal((await edit(admin, [{ productId: powderId, qty: 3 }])).status, 200)
+  o = await order(admin, id)
+  assert.equal(o.total, '2688.00')
+  assert.equal(o.items[0].qty, 3)
+})
+
+test('the MR marks their own dispatched order delivered; invoices are numbered per financial year', async () => {
+  const issue = (client: Client, id: string, over: object = {}) =>
+    client.call('POST', `/invoices/order/${id}`, { buyerName: 'Clinic (Dr Order)', buyerAddress: 'Delhi 110005', buyerGstin: '', placeOfSupply: '07', ...over })
+  const a = (await place(mr1, { items: [{ productId: powderId, qty: 1 }] })).body.id
+  const b = (await place(mr1, { items: [{ productId: powderId, qty: 1 }] })).body.id
+  for (const id of [a, b]) {
+    assert.equal((await step(admin, id, 'confirm')).status, 200)
+  }
+  assert.equal((await issue(admin, a)).status, 409) // needs company details
+  const business = {
+    legalName: 'Charak Ayurveda Pvt Ltd', address: 'Plot 3, Mohan Garden, New Delhi 110059', gstin: '07ABCDE1234F1Z5',
+    udyam: 'UDYAM-DL-01-0012345', phone: '', email: 'official@ayurvedacharak.com', invoicePrefix: 'CA',
+  }
+  assert.deepEqual(fieldsOf(await admin.call('PUT', '/invoices/business', { ...business, gstin: '07ABC' })), ['gstin'])
+  assert.equal((await mr1.call('PUT', '/invoices/business', business)).status, 403)
+  assert.equal((await admin.call('PUT', '/invoices/business', business)).status, 200)
+  assert.equal((await issue(admin, a)).status, 409) // not dispatched yet
+  for (const id of [a, b]) assert.equal((await step(admin, id, 'dispatch')).status, 200)
+
+  assert.equal((await step(mr2, a, 'deliver')).status, 404) // another MR's order does not exist for them
+  assert.equal((await step(mr1, a, 'deliver')).status, 200)
+  assert.equal((await order(mr1, a)).status, 'DELIVERED')
+
+  const fy = (() => {
+    const d = new Date(Date.now() + 5.5 * 3_600_000)
+    const start = d.getUTCMonth() >= 3 ? d.getUTCFullYear() : d.getUTCFullYear() - 1
+    return `${start}-${String((start + 1) % 100).padStart(2, '0')}`
+  })()
+  assert.equal((await issue(mr1, a)).status, 403)
+  assert.equal((await issue(admin, a)).body.number, `CA/${fy}/0001`)
+  assert.equal((await issue(admin, a)).body.number, `CA/${fy}/0001`) // a repeat shows the same invoice
+  assert.deepEqual(fieldsOf(await issue(admin, b, { buyerGstin: '27ABCDE1234F1Z5', placeOfSupply: '07' })), ['placeOfSupply'])
+  assert.equal((await issue(admin, b, { buyerGstin: '27ABCDE1234F1Z5', placeOfSupply: '27' })).body.number, `CA/${fy}/0002`)
+
+  const same = (await mr1.call('GET', `/invoices/order/${a}`)).body.invoice
+  assert.equal(same.intraState, true)
+  assert.deepEqual([same.totals.taxable, same.totals.cgst, same.totals.sgst, same.totals.igst], ['800.00', '48.00', '48.00', null])
+  assert.equal(same.totals.words, 'Rupees Eight Hundred Ninety Six Only')
+  assert.equal(same.seller.gstin, '07ABCDE1234F1Z5')
+  const other = (await admin.call('GET', `/invoices/order/${b}`)).body.invoice
+  assert.deepEqual([other.intraState, other.totals.igst, other.placeOfSupply.name], [false, '96.00', 'Maharashtra'])
+  assert.equal((await tl1.call('GET', `/invoices/order/${a}`)).status, 404) // no rupees for a Team Leader
+  assert.equal((await order(admin, a)).actions.edit, false)
+
+  const site = (await new Client().call('GET', '/public/site')).body
+  assert.deepEqual(site.business, { legalName: 'Charak Ayurveda Pvt Ltd', gstin: '07ABCDE1234F1Z5', udyam: 'UDYAM-DL-01-0012345' })
+})

@@ -54,7 +54,7 @@ export function MyDay({ compact }: { compact?: boolean }) {
     <section aria-label="My day" className={compact ? 'mb-8' : 'mb-8 rounded-2xl border border-sandstone bg-paper p-5'}>
       <QueryView query={today}>
         {({ day }) => (
-          <div className={compact ? 'rounded-xl border border-sandstone bg-paper p-4' : ''}>
+          <div className={compact ? 'card p-4' : ''}>
             <p className="text-sm text-muted">{showDate(day)}</p>
             {!record ? (
               <>
@@ -111,7 +111,7 @@ function DayBoard() {
             {attendance.length === 0 ? (
               <EmptyState title="Nobody started their day" />
             ) : (
-              <ul className="divide-y divide-sandstone rounded-xl border border-sandstone bg-paper">
+              <ul className="divide-y divide-sandstone card">
                 {attendance.map((a) => (
                   <li key={a.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 p-4 text-sm">
                     <span className="min-w-36 flex-1 font-semibold">{a.user?.fullName}</span>
@@ -131,7 +131,7 @@ function DayBoard() {
                 ))}
               </ul>
             )}
-            <aside className="self-start rounded-xl border border-sandstone bg-paper p-4 text-sm">
+            <aside className="self-start card p-4 text-sm">
               <p className="font-semibold">Not started ({notStarted.length})</p>
               {notStarted.length === 0 ? (
                 <p className="mt-1 text-muted">Everyone has started.</p>
@@ -166,7 +166,7 @@ function MyHistory({ userId }: { userId: string }) {
             <EmptyState title="No days yet" />
           ) : (
             <>
-              <ul className="divide-y divide-sandstone rounded-xl border border-sandstone bg-paper">
+              <ul className="divide-y divide-sandstone card">
                 {mine.map((a) => (
                   <li key={a.id} className="flex justify-between gap-3 p-4 text-sm">
                     <span className="font-semibold">{showDate(a.day)}</span>

@@ -29,6 +29,27 @@ Public website (repo Charak-ayurveda, commit `efd6289`):
 - `src/lib/cms.js` reads `/api/public/site` before the first render.
 - It is off until `VITE_CMS_URL` is set in Vercel.
 
+## Done (checkpoint 2, 27 Dec 2026): invoices, order changes, role colours
+
+Client answers this round: GST is charged to the doctor, a GST invoice is needed, orders must be editable in the MVP, the MR (own orders) and Admin mark orders delivered (delivery boy stays view-only for now), business email is official@ayurvedacharak.com, MRPs are Capsule 3999, Powder 2999, Oil 1999, Majun 2999.
+
+Backend (62/62 tests passing):
+
+| Where | What |
+| --- | --- |
+| `modules/invoices.ts` | Company details for invoices (`GET/PUT /api/invoices/business`, stored as SiteSetting `business`). `POST /api/invoices/order/:id` makes a GST invoice once the order is dispatched or delivered: one number per order, never reused, `CA/2026-27/0001` from an atomic per-financial-year counter (`invoice_counters`). Seller details are copied into the invoice so later edits do not change old bills. Same state as the seller's GSTIN gives CGST + SGST, another state gives IGST. `GET /api/invoices/order/:id` returns the lines, tax split and amount in words. |
+| `lib/gst.ts` | GST state codes, GSTIN check, financial year, rupees in words (Indian system). |
+| `orders.ts` | `PUT /api/orders/:id` changes the packs: the MR or the office while Placed, only the office once Confirmed (stock checked again), never after dispatch or an invoice, and never below what is already paid. Prices are taken again from today's price list. The MR may now mark their own dispatched order delivered. HSN is copied to order lines. |
+| `website.ts` | `GET /api/public/site` also returns `business` (registered name, GSTIN, Udyam only, no bank details). |
+
+Migration: `20261227163919_invoices_order_edit`.
+
+Frontend: invoice settings page (Sales → Invoice settings), "Make GST invoice" on the order page, printable invoice at `/orders/:id/invoice` (Print / Save as PDF through the browser), "Change order" screen, icons on order actions. The app frame takes the role's colour: Admin charcoal, MR forest green, Team Leader navy, other staff teal, with a role chip. Cards are softer (`.card` in `index.css`: rounded corners and a light shadow).
+
+Website (repo Charak-ayurveda): Oil and Majun pack photos and details from the client, official@ayurvedacharak.com, a GSTIN / MSME line in the footer once the numbers are filled in (`src/data/site.js` → `legal`, or the app's Invoice settings), and a "Staff login" footer link that shows only when `VITE_STAFF_URL` is set.
+
+**Waiting on the client's certificates:** registered company name, GSTIN, Udyam number, bank details for the invoice, HSN codes for the four products (set them in Products), and real offer prices. The Docker demo database has *sample* company details (GSTIN 07ABCDE1234F1Z5) and one sample invoice; replace them before a real demo or start from a fresh volume.
+
 ## Assumptions to confirm with the client (PENDING CLIENT CONFIRMATION)
 
 | ID | Assumption |
@@ -41,6 +62,9 @@ Public website (repo Charak-ayurveda, commit `efd6289`):
 | ASM-27 | Attendance needs a location at start and end. There is no auto-end at midnight; an unended day shows "Not ended". |
 | ASM-28 | Targets are set only by Admin (`targets.manage`). A Team Leader views them. |
 | ASM-29 | Website prices are MRPs and include GST. Offer prices are still demo values. |
+| ASM-30 | An invoice is made by the office once the order is dispatched; after that the order cannot be changed. A credit note flow for returns is not built. |
+| ASM-31 | The place of supply is the doctor's state; the office picks it (it follows the buyer GSTIN when one is entered). |
+| ASM-32 | Changing an order re-prices it at today's price list. |
 
 Copy these into `DECISIONS.md` when they are confirmed.
 
@@ -61,13 +85,14 @@ Copy these into `DECISIONS.md` when they are confirmed.
 
 ## Next steps, in order
 
-1. **Website go-live of the CMS.** Host the backend (VPS recommended). Set `VITE_CMS_URL=https://<app domain>` in Vercel and redeploy the website. Upload the Oil and Majun photos under Website → Images, then choose them in Web products.
+1. **Fill in the real company details** from the GST and MSME certificates (Invoice settings in the app, and `legal` in the website's `src/data/site.js`), and the HSN codes of the products.
+2. **Website go-live of the CMS.** Host the backend (VPS recommended). Set `VITE_CMS_URL=https://<app domain>` and `VITE_STAFF_URL=https://<app domain>` in Vercel and redeploy the website. This also gives the client a remote demo of the admin and MR screens.
 2. **Docs.** Add the new endpoints to `API_CONTRACT.md` and the new modules to `README.md` and `REQUIREMENTS.md` (status column).
 3. **Roles screen.** Check that the new permissions show with good descriptions on the Roles page (they come from `backend/src/permissions.ts`).
 4. **Polish.**
    - Mobile check of every new page at 360 px.
    - Code-split the frontend bundle (512 kB warning).
-   - A delivery-boy flow, if the client wants delivery staff to mark orders delivered (needs a permission and a rule).
+   - A delivery-boy flow later (postponed by the client; delivery staff are view-only for now).
 5. **Hosting and deploy.**
    - Production `.env`.
    - Backups of the database and `UPLOAD_DIR` (it now also holds `site/` images).

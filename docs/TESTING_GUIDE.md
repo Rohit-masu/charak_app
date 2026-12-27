@@ -47,7 +47,8 @@ Admin can create more roles on the **Roles** page (for example an "Accounts" rol
 | Visits | Sees all | Sees team's | Checks in at own doctors | – |
 | Tasks | Gives to anyone | Gives to own team | Completes own | Completes own |
 | Targets | Sets for anyone | Views team's (visits only, no ₹) | Views own | – |
-| Orders | Confirm, dispatch, deliver, cancel | Views team's orders **without ₹ amounts** | Places for own approved doctors; cancels before confirmation | – |
+| Orders | Confirm, dispatch, deliver, cancel, change until dispatch | Views team's orders **without ₹ amounts** | Places for own approved doctors; changes or cancels before confirmation; marks own dispatched orders delivered | – |
+| GST invoice | Makes it after dispatch; sets company details | – | Views and prints the invoice of own orders | – |
 | Payments | Records and corrects | – | – | – |
 | Products and stock | Manage products, batches, expiry | – | Views products | – |
 | Reports and CSV | ✔ | – | – | – |
@@ -84,7 +85,12 @@ Admin can create more roles on the **Roles** page (for example an "Accounts" rol
   - Try an order for more packs than are in stock: the error lists what is missing.
 - [ ] *Mark dispatched* → the products list each batch with its expiry. Stock is taken from the batch that expires first.
   - **Products** → open the Capsule → the batch quantities went down and the history shows *Order ORD-…*.
-- [ ] *Mark delivered*.
+- [ ] *Mark delivered* (or log in as the MR of that order: the MR can do it too).
+- [ ] **Sales → Invoice settings** → fill in the company name, address, GSTIN (15 characters) and Udyam number → *Save*. A wrong GSTIN is refused.
+- [ ] On a dispatched order → *Make GST invoice* → check *Bill to* and *Place of supply* → *Make invoice*. The order now shows *Invoice CA/2026-27/0001*.
+  - Open it → *Save as PDF* → in the print window choose *Save as PDF*. Delhi as place of supply shows CGST + SGST; another state shows IGST.
+  - A second order gets the next number; the same order never gets two.
+- [ ] On a placed or confirmed order → *Change order* → change the packs → *Save changes*. After an invoice, *Change order* is gone.
 - [ ] *Record payment* → enter less than the total → the order shows *Part paid* and the amount due.
   - Try to pay more than is due: it is refused and shows how much is due.
 - [ ] *Correct a payment* → enter the amount to take back and a reason → the payment list shows a red negative line.
@@ -131,7 +137,7 @@ $env:VITE_CMS_URL="http://localhost:8080"; npx vite --port 5175   # use http://l
 
 Open http://localhost:5175.
 
-- [ ] Change the Oil price in **Web products** → reload the website **twice**. The site shows its last saved copy first and saves the new one for the next load. The server also caches for up to a minute.
+- [ ] Change the Oil price in **Web products** → reload the website once: it shows the new price.
 - [ ] Upload a photo in **Images** and choose it for Oil → the Oil card shows it.
 - [ ] Hide Majun → Majun disappears from the shop, and so does *The complete range* offer, because it contains Majun.
 - [ ] Change an announcement line → the green bar at the top changes.
@@ -142,9 +148,8 @@ The live website stays as it is until the app is hosted and `VITE_CMS_URL` is se
 
 | Missing | Note |
 | --- | --- |
-| Order editing | An order cannot be edited after it is placed: cancel it and place a new one. |
-| Bill / invoice PDF | No GST invoice or printable bill yet. |
-| Delivery Boy order flow | Delivery staff cannot mark orders delivered; only Admin can. A rule from the client is needed. |
+| Delivery Boy order flow | Postponed by the client. Admin and the MR (own orders) mark orders delivered. |
+| Credit notes | An invoice cannot be cancelled or reduced; returns need a credit note flow. |
 | Returns | No returns after dispatch, and no stock coming back. |
 | Expenses / TA-DA, leave | Not built. |
 | Live MR tracking | Only the start and end of the day and the visit check-ins have a location. |
