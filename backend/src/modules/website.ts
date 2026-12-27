@@ -104,8 +104,8 @@ publicRouter.get('/site', async (_req, res) => {
     const parsed = schema?.safeParse(s.value)
     if (parsed?.success) values[s.key] = parsed.data
   }
-  // A short cache keeps the server light; an edit shows on the website within a minute.
-  res.set('Cache-Control', 'public, max-age=60')
+  // Browsers check again on every load (a cheap 304 when nothing changed), so an edit shows on the next reload.
+  res.set('Cache-Control', 'public, no-cache')
   res.json({
     version: 1,
     products: products.map(publicProduct),

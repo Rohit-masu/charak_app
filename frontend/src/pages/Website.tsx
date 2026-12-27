@@ -84,7 +84,7 @@ function TextArea({ label, hint, error, ...props }: ComponentProps<'textarea'> &
 
 const LiveNote = () => (
   <p className="mb-4 rounded-lg border border-sandstone bg-sand/50 px-3 py-2 text-sm">
-    Changes show on the website within about a minute.{' '}
+    Changes show on the website when it is reloaded.{' '}
     <a href={WEBSITE_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold underline underline-offset-4">
       Open website <ExternalLink className="size-3.5" />
     </a>
