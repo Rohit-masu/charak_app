@@ -1,0 +1,58 @@
+# Runs the whole app: database, API and pages.
+#   docker compose up --build       then open http://localhost:8080
+# Settings come from a .env file next to this one (copy .env.docker.example); the defaults below are for a
+# local test only. Before using this on a server, set real passwords and NODE_ENV=production behind HTTPS.
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: charak
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-charak-local}
+      POSTGRES_DB: charak
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U charak -d charak"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://charak:${DB_PASSWORD:-charak-local}@db:5432/charak
+      # development: the login cookie also works on plain http://localhost. Use production on a server with HTTPS.
+      NODE_ENV: ${NODE_ENV:-development}
+      PORT: 4000
+      # The address people type in the browser. Requests that change data are accepted only from here.
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:8080}
+      TRUST_PROXY: 1
+      UPLOAD_DIR: /data/uploads
+      SESSION_DAYS: 7
+      SEED_ADMIN_USERNAME: admin
+      SEED_ADMIN_NAME: Admin
+      SEED_ADMIN_PASSWORD: ${ADMIN_PASSWORD:-ChangeMe@2026}
+      # 1 adds demo users, doctors, orders and payments (users admin, ravi, amit, sunita; password Demo@2026pass).
+      DEMO_DATA: ${DEMO_DATA:-0}
+    volumes:
+      - uploads:/data/uploads
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_WEBSITE_URL: ${WEBSITE_URL:-https://www.ayurvedacharak.com}
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "${WEB_PORT:-8080}:80"
+
+volumes:
+  pgdata:
+  uploads:

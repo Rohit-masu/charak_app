@@ -12,6 +12,24 @@ Internal business management and field-sales web application for Charak Ayurveda
 
 The public landing page is a separate project.
 
+## Quick test with Docker
+
+Needs Docker Desktop (Windows / Mac) or Docker Engine (Linux). Nothing else is installed on the machine.
+
+```bash
+cp .env.docker.example .env      # local-test values, with demo data on
+docker compose up --build        # first build takes a few minutes
+```
+
+Open http://localhost:8080. With `DEMO_DATA=1` the users are `admin`, `ravi` (MR), `amit` (MR) and `sunita` (Team Leader), password `Demo@2026pass`.
+Without demo data, log in as `admin` with `ADMIN_PASSWORD`; a new password is asked at first login.
+
+Stop with `docker compose down`. The data stays in Docker volumes; `docker compose down -v` deletes it and starts clean.
+
+To try the public website with this app's content, run the website with `VITE_CMS_URL=http://localhost:8080`.
+
+Location (attendance, visit check-in) works on `localhost` but not on `http://<computer IP>` from a phone: browsers allow it only over HTTPS. Test the phone flows after hosting with HTTPS.
+
 ## First-time setup (Ubuntu / WSL)
 
 Needs Node.js 22.18 or newer.

@@ -1,6 +1,6 @@
 # Handoff: where the work stands
 
-Last updated: 23 Dec 2026. Read this first when you continue.
+Last updated: 27 Dec 2026. Read this first when you continue.
 
 ## Done (checkpoint 1)
 
@@ -43,6 +43,21 @@ Public website (repo Charak-ayurveda, commit `efd6289`):
 | ASM-29 | Website prices are MRPs and include GST. Offer prices are still demo values. |
 
 Copy these into `DECISIONS.md` when they are confirmed.
+
+## Docker (added 27 Dec 2026)
+
+- `docker-compose.yml` runs three containers: `db` (Postgres 17), `api` and `web` (nginx serving the app and passing `/api` to the API).
+- At start-up the API runs migrations and the seed, and adds demo data when `DEMO_DATA=1`.
+- The start-up steps were checked without Docker on a fresh database: migrations, seed, demo data (added once only), compiled server, login and orders.
+- The images and the nginx config have **not** been run yet, because Docker was not installed on the development machine. Run `docker compose up --build` once and fix anything it reports.
+
+## Hosting plan (suggested)
+
+1. Get an Ubuntu VPS with at least 2 GB of RAM. Any provider works, for example Hostinger KVM.
+2. Install Docker, clone this repo and copy `.env.docker.example` to `.env`. Set real values: `DB_PASSWORD`, `ADMIN_PASSWORD`, `DEMO_DATA=0`, `NODE_ENV=production` and `APP_ORIGIN=https://app.ayurvedacharak.com`.
+3. Point `app.ayurvedacharak.com` to the server. Put Caddy (free, automatic HTTPS) in front of the `web` container. This is still to be added to the compose file.
+4. Back up every night: `pg_dump` of the database and the `uploads` volume.
+5. In Vercel, set `VITE_CMS_URL=https://app.ayurvedacharak.com` and redeploy the website.
 
 ## Next steps, in order
 
