@@ -52,6 +52,17 @@ Website (repo Charak-ayurveda): Oil and Majun pack photos and details from the c
 
 Still to come from the client: which bank account and UPI ID to print on invoices, HSN codes for the four products (the supplier bills similar Ayurvedic medicines under 3004 at 5%; confirm with their CA), real offer prices, and the answers for the Terms, Shipping and Returns pages. The Docker demo database still holds one invoice made with the earlier sample seller details; start from a fresh volume (`docker compose down -v`) before a real demo.
 
+## Client trial online (28 Dec 2026)
+
+Free hosting, set up as in `FREE_HOSTING.md` and checked end to end:
+
+- App: https://charak-app.vercel.app (Vercel project `charak-app`, root `frontend`). `/api` goes to Render.
+- API: https://charak-ayurveda-api.onrender.com (Render free, Docker, root `backend`, `DEMO_DATA=1`). The name `charak-api` was taken.
+- Database: Neon free, Singapore.
+- Website preview linked to the admin panel: https://charakayurvedademo-git-demo-rohit-masus-projects.vercel.app (website repo, branch `demo`; `VITE_CMS_URL` and `VITE_STAFF_URL` set for Preview only; Vercel Authentication off). ayurvedacharak.com is not linked.
+- To update the preview after website changes on `main`: `git push origin main:demo`.
+- Before go-live: paid server, fresh database without demo data, real passwords, reset the Neon password (it was shared in a chat).
+
 ## Assumptions to confirm with the client (PENDING CLIENT CONFIRMATION)
 
 | ID | Assumption |
