@@ -6,7 +6,7 @@ Goal: the client uses the real app from their phone, and sees admin-panel change
 | --- | --- | --- |
 | Live website (no change) | Vercel, the existing project | ayurvedacharak.com |
 | App screens (new) | Vercel, a **new** project from the `charak_app` repo, folder `frontend` | https://charak-app.vercel.app |
-| API (new) | Render free web service, Docker, folder `backend` | https://charak-api.onrender.com |
+| API (new) | Render free web service, Docker, folder `backend` | https://charak-ayurveda-api.onrender.com |
 | Database (new) | Neon free Postgres | (secret connection string) |
 | Website copy for the trial | The same website project on Vercel, branch `demo` (a preview) | https://…-git-demo-….vercel.app |
 
@@ -42,7 +42,7 @@ Do this before Render, so the app address is known.
 1. Open render.com → **Get started** → *GitHub*. Allow access to the repo **charak_app**.
 2. **New → Web Service** → choose `charak_app`.
 3. Fill in:
-   - Name: `charak-api` (this gives `charak-api.onrender.com`; if Render gives another address, send it to me, because `frontend/vercel.json` points to it)
+   - Name: `charak-ayurveda-api` (this gives `charak-ayurveda-api.onrender.com`; `charak-api` is taken; if Render gives another address, send it to me, because `frontend/vercel.json` points to it)
    - Language: **Docker**
    - Branch: `main`
    - Region: **Singapore**
@@ -77,7 +77,7 @@ Do this before Render, so the app address is known.
 ## Step 5. Keep it awake in working hours (optional)
 
 1. Open cron-job.org → free account → **Create cronjob**.
-2. URL: `https://charak-api.onrender.com/api/health`, every **10 minutes**, only **8:00 to 21:00** India time.
+2. URL: `https://charak-ayurveda-api.onrender.com/api/health`, every **10 minutes**, only **8:00 to 21:00** India time.
 3. Not all night: Neon's free plan counts the hours the database is awake.
 
 ## What to send me
