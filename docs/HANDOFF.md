@@ -48,7 +48,9 @@ Frontend: invoice settings page (Sales → Invoice settings), "Make GST invoice"
 
 Website (repo Charak-ayurveda): Oil and Majun pack photos and details from the client, official@ayurvedacharak.com, a GSTIN / MSME line in the footer once the numbers are filled in (`src/data/site.js` → `legal`, or the app's Invoice settings), and a "Staff login" footer link that shows only when `VITE_STAFF_URL` is set.
 
-**Waiting on the client's certificates:** registered company name, GSTIN, Udyam number, bank details for the invoice, HSN codes for the four products (set them in Products), and real offer prices. The Docker demo database has *sample* company details (GSTIN 07ABCDE1234F1Z5) and one sample invoice; replace them before a real demo or start from a fresh volume.
+**Certificates received (27 Dec 2026),** kept outside the repos in `DesktopCharak-docs`: GST REG-06, Udyam, a supplier invoice (Blair Remedies) and a Jeevak Retail authorisation. Charak Ayurveda is a **proprietorship of Vinita Sharma**, GSTIN `07SXUPS2981B1ZI` (Delhi), Udyam `UDYAM-DL-11-0168179` (Micro). The seed now adds these seller details (setting `business`, without bank details), and the website shows the GSTIN and Udyam number in the footer.
+
+Still to come from the client: which bank account and UPI ID to print on invoices, HSN codes for the four products (the supplier bills similar Ayurvedic medicines under 3004 at 5%; confirm with their CA), real offer prices, and the answers for the Terms, Shipping and Returns pages. The Docker demo database still holds one invoice made with the earlier sample seller details; start from a fresh volume (`docker compose down -v`) before a real demo.
 
 ## Assumptions to confirm with the client (PENDING CLIENT CONFIRMATION)
 

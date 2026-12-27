@@ -123,6 +123,29 @@ if ((await db.siteSetting.count()) === 0) {
   })
 }
 
+// Seller details for GST invoices, from the GST (REG-06) and Udyam certificates. A proprietorship, so the
+// legal name is the proprietor's. Bank details are entered in the app (Sales → Invoice settings), not kept here.
+if (!(await db.siteSetting.findUnique({ where: { key: 'business' } }))) {
+  await db.siteSetting.create({
+    data: {
+      key: 'business',
+      value: {
+        legalName: 'Vinita Sharma',
+        tradeName: 'Charak Ayurveda',
+        address: 'Second Floor, Plot No. 3, Phase 1 Mohan Garden, Sainik Vihar, New Delhi, Delhi 110059',
+        gstin: '07SXUPS2981B1ZI',
+        udyam: 'UDYAM-DL-11-0168179',
+        phone: '+91 97116 54213',
+        email: 'official@ayurvedacharak.com',
+        bankName: '', accountName: '', accountNumber: '', ifsc: '', upiId: '',
+        invoicePrefix: 'CA',
+        terms: '',
+      },
+    },
+  })
+  console.log('Invoice company details added.')
+}
+
 const hasAdmin = await db.user.count({ where: { roles: { some: { role: { key: ADMIN_ROLE } } } } })
 if (hasAdmin) {
   console.log('Roles ready. An Admin already exists, so none was created.')
